@@ -78,7 +78,7 @@ import com.precipite.spectra.models.AmountPresentation
 import com.precipite.spectra.models.AppLocalization
 import com.precipite.spectra.models.chainName
 import com.precipite.spectra.models.color
-import com.precipite.spectra.models.gasTokenSymbol
+import com.precipite.spectra.models.coinSymbol
 import com.precipite.spectra.models.isNativeCoin
 import com.precipite.spectra.models.isWatchOnly
 import com.precipite.spectra.models.nativeChainBadge
@@ -456,7 +456,7 @@ private fun RequestAmountCard(
                         onValueChange = onAmountChange,
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text(AppLocalization.string("Amount")) },
-                        suffix = { Text(chain.gasTokenSymbol, color = secondaryText) },
+                        suffix = { Text(chain.coinSymbol, color = secondaryText) },
                         singleLine = true,
                         textStyle = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
                         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal, imeAction = ImeAction.Done),

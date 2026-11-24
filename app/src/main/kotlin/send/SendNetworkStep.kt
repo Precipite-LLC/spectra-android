@@ -37,7 +37,7 @@ import com.precipite.spectra.models.AppLocalization
 import com.precipite.spectra.models.chainName
 import com.precipite.spectra.models.displayName
 import com.precipite.spectra.models.formatNumber
-import com.precipite.spectra.models.gasTokenSymbol
+import com.precipite.spectra.models.feeSymbol
 import com.precipite.spectra.models.hasSendPreview
 import com.precipite.spectra.models.isEvm
 import com.precipite.spectra.models.isNativeCoin
@@ -240,8 +240,8 @@ private fun SimpleFeeContent(app: AppState, selectedCoin: AssetHolding, chain: C
                         AppLocalization.format(
                             "Token transfers on %@ pay network fees in %@. Keep a %@ balance for fees.",
                             chainName,
-                            chain.gasTokenSymbol,
-                            chain.gasTokenSymbol,
+                            chain.feeSymbol,
+                            chain.feeSymbol,
                         ),
                     )
                 }

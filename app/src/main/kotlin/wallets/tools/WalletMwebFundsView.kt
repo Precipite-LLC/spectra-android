@@ -30,7 +30,7 @@ import com.precipite.spectra.components.SpectraValueRow
 import com.precipite.spectra.components.WalletPasswordField
 import com.precipite.spectra.models.AmountPresentation
 import com.precipite.spectra.models.AppLocalization
-import com.precipite.spectra.models.gasTokenSymbol
+import com.precipite.spectra.models.coinSymbol
 import com.precipite.spectra.models.requiresPassword
 import com.precipite.spectra.models.userErrorMessage
 import com.precipite.spectra.wallets.PrivateFundsFlow
@@ -273,7 +273,7 @@ internal fun PrivateBalanceSection(
     actions: @Composable () -> Unit,
 ) {
     val hidesBalances = LocalAppState.current.preferences.hideBalances
-    val symbol = wallet.chainId.gasTokenSymbol
+    val symbol = wallet.chainId.coinSymbol
     ToolSection(
         footer = if (complete) null else AppLocalization.string("The scan is not finished; funds it has not reached are not counted."),
     ) {

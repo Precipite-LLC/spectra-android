@@ -37,7 +37,7 @@ import com.precipite.spectra.models.AmountPresentation
 import com.precipite.spectra.models.AppLocalization
 import com.precipite.spectra.models.CoreReferenceTables
 import com.precipite.spectra.models.explorerLink
-import com.precipite.spectra.models.gasTokenSymbol
+import com.precipite.spectra.models.coinSymbol
 import com.precipite.spectra.models.localizedFailureReason
 import com.precipite.spectra.models.requiresPassword
 import com.precipite.spectra.send.BroadcastNodePicker
@@ -192,7 +192,7 @@ private fun ReviewCard(staking: StakingState, artifact: SendArtifact) {
                     review.refundableDeposit?.let {
                         SpectraValueRow(
                             label = AppLocalization.string("staking.refundable_deposit"),
-                            value = AmountPresentation.exactAmount(it, artifact.chainId.gasTokenSymbol),
+                            value = AmountPresentation.exactAmount(it, artifact.chainId.coinSymbol),
                         )
                     }
                     if (review.rewardPayoutIsDelayed) SpectraHintText(AppLocalization.string("staking.delayed_reward_payout"))

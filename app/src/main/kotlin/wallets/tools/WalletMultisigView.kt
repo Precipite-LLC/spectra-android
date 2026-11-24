@@ -65,7 +65,7 @@ import com.precipite.spectra.models.AppLocalization
 import com.precipite.spectra.models.DateStyle
 import com.precipite.spectra.models.TimeStyle
 import com.precipite.spectra.models.formatUnixDate
-import com.precipite.spectra.models.gasTokenSymbol
+import com.precipite.spectra.models.coinSymbol
 import com.precipite.spectra.models.localizedText
 import com.precipite.spectra.models.requiresPassword
 import com.precipite.spectra.models.userErrorMessage
@@ -168,7 +168,7 @@ internal fun WalletMultisigView(wallet: WalletState) {
                     value = amount,
                     onValueChange = { amount = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text(AppLocalization.format("Amount (%@)", wallet.chainId.gasTokenSymbol)) },
+                    label = { Text(AppLocalization.format("Amount (%@)", wallet.chainId.coinSymbol)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
@@ -348,7 +348,7 @@ internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSess
 
     fun amount(smallestUnit: String): String =
         "${formatNativeAmount(session.chain, smallestUnit)?.let { AmountPresentation.localizedDecimal(it) } ?: smallestUnit} " +
-            session.chain.gasTokenSymbol
+            session.chain.coinSymbol
 
     fun work(body: suspend () -> Unit) {
         scope.launch {

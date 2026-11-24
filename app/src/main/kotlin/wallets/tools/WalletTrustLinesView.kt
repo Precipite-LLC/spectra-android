@@ -39,7 +39,7 @@ import com.precipite.spectra.components.spectraRowPadding
 import com.precipite.spectra.models.AmountPresentation
 import com.precipite.spectra.models.AppLocalization
 import com.precipite.spectra.models.entry
-import com.precipite.spectra.models.gasTokenSymbol
+import com.precipite.spectra.models.coinSymbol
 import com.precipite.spectra.models.isWatchOnly
 import com.precipite.spectra.wallets.title
 import uniffi.spectra_core.WalletAction
@@ -80,7 +80,7 @@ internal fun WalletTrustLinesView(wallet: WalletState) {
                     footer = AppLocalization.format(
                         "Each trust line locks %@ %@ of reserve while it exists.",
                         read.reservePerLine,
-                        wallet.chainId.gasTokenSymbol,
+                        wallet.chainId.coinSymbol,
                     ),
                 ) { line ->
                     TrustLineRow(wallet, line) { navigator.push(TrustLineChangeRoute(wallet.id, line.asset, remove = true)) }

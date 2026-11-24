@@ -56,7 +56,7 @@ import com.precipite.spectra.models.AmountPresentation
 import com.precipite.spectra.models.AppLocalization
 import com.precipite.spectra.models.entry
 import com.precipite.spectra.models.explorerLink
-import com.precipite.spectra.models.gasTokenSymbol
+import com.precipite.spectra.models.coinSymbol
 import com.precipite.spectra.models.localizedFailureReason
 import com.precipite.spectra.models.localizedTitle
 import com.precipite.spectra.models.nativeChainBadge
@@ -242,14 +242,14 @@ private fun TransferTerms(artifact: SendArtifact, terms: AssetTransferTerms) {
             if (hasFee) SpectraDivider()
             SpectraValueRow(
                 label = AppLocalization.string("Sent With It"),
-                value = AmountPresentation.exactAmount(carried, artifact.chainId.gasTokenSymbol),
+                value = AmountPresentation.exactAmount(carried, artifact.chainId.coinSymbol),
             )
         }
         terms.recipientRegistration?.let { registration ->
             if (hasFee || terms.carriedNative != null) SpectraDivider()
             SpectraValueRow(
                 label = AppLocalization.string("Recipient Registration"),
-                value = AmountPresentation.exactAmount(registration, artifact.chainId.gasTokenSymbol),
+                value = AmountPresentation.exactAmount(registration, artifact.chainId.coinSymbol),
             )
         }
         terms.hookProgram?.let { program ->

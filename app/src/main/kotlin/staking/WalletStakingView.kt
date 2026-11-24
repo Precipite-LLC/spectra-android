@@ -52,7 +52,7 @@ import com.precipite.spectra.components.spectraRowPadding
 import com.precipite.spectra.models.AmountPresentation
 import com.precipite.spectra.models.AppLocalization
 import com.precipite.spectra.models.CoreReferenceTables
-import com.precipite.spectra.models.gasTokenSymbol
+import com.precipite.spectra.models.coinSymbol
 import com.precipite.spectra.models.isNativeCoin
 import com.precipite.spectra.models.isWatchOnly
 import com.precipite.spectra.models.requiresPassword
@@ -269,7 +269,7 @@ private fun Preparation(
                 modifier = Modifier.fillMaxWidth(),
                 enabled = enabled,
                 label = { Text(AppLocalization.string(if (rules.amountRequired) "Amount" else "staking.optional_amount")) },
-                suffix = { Text(staking.chain.gasTokenSymbol, color = secondaryText) },
+                suffix = { Text(staking.chain.coinSymbol, color = secondaryText) },
                 singleLine = true,
                 textStyle = MaterialTheme.typography.bodyLarge.copy(fontFeatureSettings = "tnum"),
                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),

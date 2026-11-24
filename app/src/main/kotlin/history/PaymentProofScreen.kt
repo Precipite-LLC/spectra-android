@@ -19,7 +19,7 @@ import com.precipite.spectra.components.secondaryText
 import com.precipite.spectra.components.spectraRowPadding
 import com.precipite.spectra.models.AmountPresentation
 import com.precipite.spectra.models.AppLocalization
-import com.precipite.spectra.models.gasTokenSymbol
+import com.precipite.spectra.models.coinSymbol
 import uniffi.spectra_core.Chain
 import uniffi.spectra_core.MoneroPaymentProof
 
@@ -44,7 +44,7 @@ internal fun PaymentProofScreen(proof: MoneroPaymentProof, chain: Chain) {
             row {
                 SpectraValueRow(
                     label = AppLocalization.string("Proves"),
-                    value = AmountPresentation.exactAmount(proof.amount, chain.gasTokenSymbol),
+                    value = AmountPresentation.exactAmount(proof.amount, chain.coinSymbol),
                     modifier = Modifier.spectraRowPadding(),
                 )
             }

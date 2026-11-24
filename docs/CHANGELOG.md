@@ -1,5 +1,33 @@
 # Changelog
 
+## Beta 252: Label fees by fee asset; add 25 icons
+
+- **A network fee is labelled with the asset it is paid in**
+  (`Chain.feeSymbol`; `models/AmountPresentation.kt` `formattedNetworkFee`,
+  `compactNetworkFee`; `send/SendNetworkStep.kt`): core's
+  `ChainEntry.fee_symbol`, VTHO on VeChainThor (before: the coin's symbol,
+  VET).
+- **The new import formats and derivation profiles have titles**
+  (`WalletSecretFormat.title`, `DerivationProfile.title`): Algorand's 25-word
+  mnemonic, Tezos's `edsk` key, a Stark key, Hedera's DER key, and the ECDSA
+  and EVM profiles, in all three languages.
+- **Twenty-five icons** (`app/src/main/assets/crypto/`), synced from core's
+  library: 24 of the 25 mainnets core adds (Kava's icon was already there)
+  and VTHO.
+- **The named-account hint names no NEAR term**
+  (`wallets/WalletSecretStep.kt`): the import checks that the key controls the
+  account (before: "one of its full-access keys"), as Hedera's named accounts
+  also use the field.
+- **Core's 35 new sentences are translated** (`app/src/main/assets/strings/`,
+  spectra-apple's tables): the refusals and import messages of the 25 mainnets
+  core adds, and the text memo's per-network length.
+- Docs: `scripts/README.md` (`missing-strings.py`, which no Makefile target
+  runs).
+- Total: 19 .kt files changed, +53 −40 lines; data files:
+  `app/src/main/assets/strings/` (3), `app/src/main/assets/crypto/` (25 new);
+  dependencies unchanged; tests passing in `make test` 3 → 3 and
+  `make test-device` 7 → 7.
+
 ## Beta 251: Add the Android app in Compose and Material 3
 
 - **The Android app is spectra-apple's, page for page, in Compose and

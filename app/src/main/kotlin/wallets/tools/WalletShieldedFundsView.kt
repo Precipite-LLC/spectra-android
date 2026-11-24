@@ -36,7 +36,7 @@ import com.precipite.spectra.components.SpectraValueRow
 import com.precipite.spectra.components.WalletPasswordField
 import com.precipite.spectra.models.AmountPresentation
 import com.precipite.spectra.models.AppLocalization
-import com.precipite.spectra.models.gasTokenSymbol
+import com.precipite.spectra.models.coinSymbol
 import com.precipite.spectra.models.requiresPassword
 import com.precipite.spectra.models.userErrorMessage
 import com.precipite.spectra.wallets.PrivateFundsFlow
@@ -136,7 +136,7 @@ internal fun WalletShieldedFundsView(wallet: WalletState) {
                         if (current.shieldable != "0") {
                             SpectraValueRow(
                                 label = AppLocalization.string("Transparent, to Shield"),
-                                value = AmountPresentation.exactAmount(current.shieldable, wallet.chainId.gasTokenSymbol),
+                                value = AmountPresentation.exactAmount(current.shieldable, wallet.chainId.coinSymbol),
                                 isHidden = app.preferences.hideBalances,
                             )
                             FilledTonalButton(
