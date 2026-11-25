@@ -1,5 +1,12 @@
 # Changelog
 
+## Beta 256: Write the CHANGELOG rules out in AGENTS.md
+
+- Docs: `AGENTS.md` "CHANGELOG" (the rules written out here instead of
+  pointing to spectra-core's; `Total:` names dependencies and says which test
+  target was not run).
+- Total: No code changed.
+
 ## Beta 254: Add thirty-four token icons
 
 - **Thirty-four icons** (`app/src/main/assets/crypto/`), synced from core's
