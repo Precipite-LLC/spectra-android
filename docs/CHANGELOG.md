@@ -1,5 +1,13 @@
 # Changelog
 
+## Beta 254: Add thirty-four token icons
+
+- **Thirty-four icons** (`app/src/main/assets/crypto/`), synced from core's
+  library: 34 of the 44 tokens core's catalog adds (the other ten name no
+  artwork).
+- Total: no .kt files changed; data files: `app/src/main/assets/crypto/` (34
+  new); dependencies unchanged; `make test` and `make test-device` not run.
+
 ## Beta 252: Label fees by fee asset; add 25 icons
 
 - **A network fee is labelled with the asset it is paid in**
