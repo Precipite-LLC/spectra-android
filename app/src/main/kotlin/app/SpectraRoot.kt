@@ -72,7 +72,6 @@ import com.precipite.spectra.settings.settingsEntries
 import com.precipite.spectra.staking.stakingEntries
 import com.precipite.spectra.wallets.tools.walletToolsEntries
 import com.precipite.spectra.wallets.walletsEntries
-import com.precipite.spectra.wiki.wikiEntries
 import kotlinx.coroutines.launch
 
 /**
@@ -162,7 +161,6 @@ private fun MainTabs(app: AppState) {
                         historyEntries()
                         settingsEntries()
                         diagnosticsEntries()
-                        wikiEntries()
                     },
                 )
             }
