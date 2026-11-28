@@ -72,7 +72,7 @@ import com.precipite.spectra.components.SpectraRowGroup
 import com.precipite.spectra.components.SpectraShimmer
 import com.precipite.spectra.components.groupedAddress
 import com.precipite.spectra.components.secondaryText
-import com.precipite.spectra.components.shareText
+import com.precipite.spectra.components.shareQRCode
 import com.precipite.spectra.components.spectraInsetFill
 import com.precipite.spectra.components.spectraRowPadding
 import com.precipite.spectra.models.AmountPresentation
@@ -271,7 +271,7 @@ internal fun ReceiveAddressPage() {
                 }
             }
             OutlinedButton(
-                onClick = { encoded?.let { shareText(context, it) } },
+                onClick = { encoded?.let { viewScope.launch { shareQRCode(context, it) } } },
                 enabled = address != null,
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) {
