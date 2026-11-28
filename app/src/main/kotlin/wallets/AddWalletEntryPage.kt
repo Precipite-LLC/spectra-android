@@ -40,6 +40,7 @@ import com.precipite.spectra.app.LocalNavigator
 import com.precipite.spectra.app.readOrNull
 import com.precipite.spectra.components.AllChainsSelectionPage
 import com.precipite.spectra.components.ChainSelectionDescriptor
+import com.precipite.spectra.components.BadgeKind
 import com.precipite.spectra.components.CoinBadge
 import com.precipite.spectra.components.SpectraCard
 import com.precipite.spectra.components.SpectraLayout
@@ -146,7 +147,7 @@ internal fun WalletSetupMethodsPage(route: WalletSetupMethodsRoute) {
     ) {
         ChainSelectionDescriptor.of(chain)?.let { row ->
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SpectraLayout.Space.m)) {
-                CoinBadge(row.artworkName, row.symbol, row.color, size = 48.dp)
+                CoinBadge(row.artworkName, row.symbol, row.color, size = 48.dp, kind = BadgeKind.CHAIN)
                 Column(verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.xxs)) {
                     Text(row.title, style = MaterialTheme.typography.headlineSmall.copy(fontWeight = FontWeight.Bold))
                     Text(row.tagLine, style = MaterialTheme.typography.bodyMedium, color = secondaryText)

@@ -16,6 +16,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.precipite.spectra.components.BadgeKind
 import com.precipite.spectra.components.CoinBadge
 import com.precipite.spectra.components.CopyRow
 import com.precipite.spectra.components.SpectraCard
@@ -65,7 +66,7 @@ internal fun DonationsPage() {
         ) { destination ->
             val (artwork, color) = nativeChainBadge(destination.chainId) ?: ChainBadge.FALLBACK
             CopyRow(value = destination.address) {
-                CoinBadge(artwork, destination.title, color, size = 36.dp)
+                CoinBadge(artwork, destination.title, color, size = 36.dp, kind = BadgeKind.CHAIN)
                 SpectraGap(SpectraLayout.Space.m)
                 Column(verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.xxs)) {
                     Text(destination.title, style = MaterialTheme.typography.bodyLarge.copy(fontWeight = FontWeight.SemiBold))

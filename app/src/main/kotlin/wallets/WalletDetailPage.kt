@@ -56,6 +56,7 @@ import com.precipite.spectra.app.performCoreRefresh
 import com.precipite.spectra.app.readOrNull
 import com.precipite.spectra.app.reportCommandError
 import com.precipite.spectra.components.BalanceText
+import com.precipite.spectra.components.BadgeKind
 import com.precipite.spectra.components.CoinBadge
 import com.precipite.spectra.components.CopyButton
 import com.precipite.spectra.components.SpectraCard
@@ -204,7 +205,7 @@ private fun WalletHeroCard(app: AppState, wallet: WalletState, ensName: String?)
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(SpectraLayout.Space.m),
         ) {
-            CoinBadge(artwork, wallet.familyName, badgeColor, size = 56.dp)
+            CoinBadge(artwork, wallet.familyName, badgeColor, size = 56.dp, kind = BadgeKind.CHAIN)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.xs)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SpectraLayout.Space.s)) {
                     Text(

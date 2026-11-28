@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.dp
 import com.precipite.spectra.app.AppState
 import com.precipite.spectra.app.LocalAppState
 import com.precipite.spectra.components.BalanceText
+import com.precipite.spectra.components.BadgeKind
 import com.precipite.spectra.components.CoinBadge
 import com.precipite.spectra.components.FlowPageHeading
 import com.precipite.spectra.components.SpectraCard
@@ -100,7 +101,7 @@ private fun SendingWalletRow(app: AppState, presentation: SendComposerPresentati
         val wallet = presentation.selectedWallet
         if (wallet != null) {
             val badge = nativeChainBadge(wallet.family)
-            CoinBadge(badge?.artworkName, wallet.familyName, badge?.color ?: CatalogColor.MINT.color, size = 36.dp)
+            CoinBadge(badge?.artworkName, wallet.familyName, badge?.color ?: CatalogColor.MINT.color, size = 36.dp, kind = BadgeKind.CHAIN)
             Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.xxs)) {
                 Text(wallet.name, style = MaterialTheme.typography.titleMedium, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 // The network, not the family: a Sepolia wallet read
@@ -233,7 +234,7 @@ private fun SavedSendRow(artifact: SendArtifact, walletName: String?, onClick: (
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(SpectraLayout.Space.m),
     ) {
-        CoinBadge(badge?.artworkName, artifact.symbol, badge?.color ?: secondaryText, size = 28.dp)
+        CoinBadge(badge?.artworkName, artifact.symbol, badge?.color ?: secondaryText, size = 28.dp, kind = BadgeKind.CHAIN)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.xxs)) {
             Text(
                 AmountPresentation.exactAmount(artifact.amount, artifact.symbol),

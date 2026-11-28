@@ -21,6 +21,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import com.precipite.spectra.app.AppState
 import com.precipite.spectra.components.BalanceText
+import com.precipite.spectra.components.BadgeKind
 import com.precipite.spectra.components.CoinBadge
 import com.precipite.spectra.components.SpectraLayout
 import com.precipite.spectra.components.SpectraShimmer
@@ -81,7 +82,7 @@ fun WalletCardView(presentation: WalletCardPresentation, modifier: Modifier = Mo
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(SpectraLayout.Space.m),
     ) {
-        CoinBadge(presentation.badgeArtworkName, presentation.badgeMark, presentation.badgeColor, size = 36.dp)
+        CoinBadge(presentation.badgeArtworkName, presentation.badgeMark, presentation.badgeColor, size = 36.dp, kind = BadgeKind.CHAIN)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.xxs)) {
             Text(presentation.walletName, style = MaterialTheme.typography.titleMedium)
             // Watching is said on the network line: a badge on the name line

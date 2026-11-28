@@ -24,6 +24,7 @@ import com.precipite.spectra.app.LocalNavigator
 import com.precipite.spectra.app.Routes
 import com.precipite.spectra.app.performUserInitiatedRefresh
 import com.precipite.spectra.components.BalanceText
+import com.precipite.spectra.components.BadgeKind
 import com.precipite.spectra.components.CoinBadge
 import com.precipite.spectra.components.SpectraCard
 import com.precipite.spectra.components.SpectraDetailCard
@@ -222,7 +223,7 @@ private fun AssetBreakdownRow(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(SpectraLayout.Space.m),
     ) {
-        CoinBadge(artworkName = badgeArtworkName, fallbackText = badgeMark, color = badgeColor, size = 30.dp)
+        CoinBadge(artworkName = badgeArtworkName, fallbackText = badgeMark, color = badgeColor, size = 30.dp, kind = BadgeKind.CHAIN)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.xxs)) {
             Text(
                 title,

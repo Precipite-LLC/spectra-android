@@ -28,7 +28,6 @@ import com.precipite.spectra.components.SpectraLoadingRow
 import com.precipite.spectra.components.SpectraNoticeCard
 import com.precipite.spectra.components.secondaryText
 import com.precipite.spectra.models.AppLocalization
-import com.precipite.spectra.models.artworkName
 import com.precipite.spectra.models.isNativeCoin
 import uniffi.spectra_core.OwnedSendPreview
 
@@ -41,7 +40,6 @@ internal fun SendConfirmationStep() {
     val confirmedQuote = if (flow.quoteIsCurrent) app.sendQuoteForEnteredAmount else null
     if (selectedCoin != null) {
         SendAmountSummaryView(
-            artworkName = selectedCoin.artworkName,
             symbol = selectedCoin.symbol,
             chain = selectedCoin.chainId,
             amount = flow.amountInput,
