@@ -1,5 +1,18 @@
 # Changelog
 
+## Beta 259: Replace Aerodrome's icon with Aero's; remove Blast's
+
+- **AERO draws Aero's token mark** (`app/src/main/assets/crypto/`: `aero.svg`
+  replaces `aerodrome.svg`; spectra-core's catalog lists the Aero token in place
+  of the legacy Aerodrome AERO)
+- **Blast's and USDB's icons are removed** (`app/src/main/assets/crypto/`:
+  `blast.svg`, `usdb.svg`; spectra-core no longer catalogues Blast, which shut its
+  L2 down on 2026-11-04)
+- Total: no .kt files changed; asset files: `app/src/main/assets/crypto/`
+  (1 new, 3 removed); dependencies unchanged; `make lint` and
+  `make build` passing; tests passing in `make test` 3 → 3 and `make
+  test-device` 7 → 7.
+
 ## Beta 258: Take shared string tables from spectra-core; add Android's own
 
 - **The shared string tables are spectra-core's, and this app's own sentences
