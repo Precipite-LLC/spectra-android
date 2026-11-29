@@ -1,5 +1,20 @@
 # Changelog
 
+## Beta 266: Offer the user's other wallets as send recipients
+
+- **The send composer's Contacts menu offers the user's other wallets on the
+  network** (`AddressEntryRow` `ownWallets`, `SendRecipientPage`; core's
+  `ownWalletRecipients`)
+  - They are listed under a "Your wallets" heading over the contacts, each at
+    the address core gives it, and picking one fills the recipient field.
+  - Contacts is disabled only when the network has neither a saved contact nor
+    another wallet (before: no saved contact).
+- Docs: `ANDROID-UI.md` (Addresses).
+- Total: 2 .kt files changed, +65 −20 lines; asset files: `assets/strings/`
+  (3 tables); dependencies unchanged;
+  `make lint` passing; tests passing in `make test` 3 → 3 and
+  `make test-device` 7 → 7.
+
 ## Beta 265: Fix the send composer's Next; tidy setup and receive pages
 
 - **The send composer's Next no longer depends on another redraw to see the

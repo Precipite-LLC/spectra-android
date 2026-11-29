@@ -15,10 +15,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import com.precipite.spectra.app.LocalAppState
+import com.precipite.spectra.app.readOrNull
 import com.precipite.spectra.components.AddressEntryRow
 import com.precipite.spectra.components.FlowPageHeading
 import com.precipite.spectra.components.SpectraCard
@@ -28,6 +33,7 @@ import com.precipite.spectra.components.SpectraLayout
 import com.precipite.spectra.components.SpectraLoadingRow
 import com.precipite.spectra.components.secondaryText
 import com.precipite.spectra.models.AppLocalization
+import uniffi.spectra_core.OwnWalletRecipient
 import uniffi.spectra_core.paymentMemoKinds
 
 /**
@@ -51,6 +57,14 @@ internal fun SendRecipientPage() {
                 address = flow.currentRecipient?.address ?: flow.address,
             )
             val coin = presentation.selectedCoin
+            // The user's other wallets on the asset's network, which the
+            // Contacts menu offers over the contacts.
+            var ownWallets by remember { mutableStateOf(emptyList<OwnWalletRecipient>()) }
+            LaunchedEffect(flow.walletId, coin?.chainId) {
+                ownWallets = emptyList()
+                val chain = coin?.chainId ?: return@LaunchedEffect
+                ownWallets = readOrNull { app.bridge.ready().ownWalletRecipients(flow.walletId, chain) }.orEmpty()
+            }
             if (coin != null) {
                 // The field's label names it, as the section label over it does
                 // on iOS.
@@ -60,6 +74,7 @@ internal fun SendRecipientPage() {
                     onTextChange = { flow.address = it },
                     chain = coin.chainId,
                     contacts = presentation.addressBookEntries,
+                    ownWallets = ownWallets,
                     readScan = flow::applyScannedPayment,
                 )
                 val kinds = remember(coin.chainId) { paymentMemoKinds(coin.chainId) }
