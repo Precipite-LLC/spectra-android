@@ -1,5 +1,18 @@
 # Changelog
 
+## Beta 269: Say where a wallet's history starts
+
+- **History says where a wallet's history starts when its network's nodes
+  no longer keep older blocks** (`HistoryScreen`,
+  `HistoryListState.historyKeptSinceNote`,
+  `HistoryPagingState.historyKeptSince`; core's
+  `TransactionSnapshot.truncatedHistory`)
+  - A note under the list, "History before <date> isn't kept by the
+    network's nodes.", names the latest such date among the wallets in view.
+- Total: 4 .kt files changed, +43 −6 lines; asset files: `assets/strings/`
+  (3 tables); dependencies unchanged; `make lint` passing; tests passing in
+  `make test` 3 → 3 and `make test-device` 7 → 7.
+
 ## Beta 266: Offer the user's other wallets as send recipients
 
 - **The send composer's Contacts menu offers the user's other wallets on the
