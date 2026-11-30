@@ -51,6 +51,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.precipite.spectra.components.SpectraLayout
 import com.precipite.spectra.components.SpectraScreenPadding
+import com.precipite.spectra.components.sensitiveData
 import com.precipite.spectra.models.AppLocalization
 import androidx.lifecycle.compose.currentStateAsState
 
@@ -103,6 +104,7 @@ internal fun PlainEntryField(
  * it. [revealable] adds the eye that shows it, as a passphrase's spaces count
  * and a masked field hides them. A wallet's password is a
  * [com.precipite.spectra.components.WalletPasswordField] instead, which has no eye.
+ * The field is [sensitiveData].
  */
 @Composable
 internal fun MaskedTextField(
@@ -131,7 +133,7 @@ internal fun MaskedTextField(
     }
     OutlinedSecureTextField(
         state = state,
-        modifier = modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth().sensitiveData(),
         enabled = enabled,
         label = if (label != null) {
             { Text(label) }

@@ -33,12 +33,14 @@ import com.precipite.spectra.components.SpectraNoticeCard
 import com.precipite.spectra.components.SpectraPage
 import com.precipite.spectra.components.SpectraSwitchRow
 import com.precipite.spectra.components.SpectraValueRow
+import com.precipite.spectra.components.readableAddress
 import com.precipite.spectra.components.secondaryText
 import com.precipite.spectra.models.AmountPresentation
 import com.precipite.spectra.models.AppLocalization
 import com.precipite.spectra.send.PaymentMemoRow
 import com.precipite.spectra.send.SendPaymentMemoField
 import com.precipite.spectra.wallets.title
+import uniffi.spectra_core.Chain
 import uniffi.spectra_core.NetworkAccount
 import uniffi.spectra_core.PaymentMemo
 import uniffi.spectra_core.PaymentMemoKind
@@ -48,6 +50,7 @@ import uniffi.spectra_core.WalletAction
 import uniffi.spectra_core.WalletNetworkAccount
 import uniffi.spectra_core.WalletOperation
 import uniffi.spectra_core.WalletState
+import uniffi.spectra_core.displayAddress
 import uniffi.spectra_core.paymentMemoKinds
 
 /** Closing the wallet's XRP or Stellar account into another one. */
@@ -71,7 +74,7 @@ internal fun WalletNetworkAccountView(wallet: WalletState) {
 
     SpectraPage(title = WalletAction.NETWORK_ACCOUNT.title, onRefresh = { load() }) {
         ToolReadSections(account) { read ->
-            NetworkAccountContent(read.account, read.symbol)
+            NetworkAccountContent(read.chain, read.account, read.symbol)
             if (read.closable) {
                 ToolSection(footer = AppLocalization.string("Recover the reserve by closing this account into another one.")) {
                     OutlinedButton(
@@ -86,7 +89,7 @@ internal fun WalletNetworkAccountView(wallet: WalletState) {
 }
 
 @Composable
-private fun NetworkAccountContent(account: NetworkAccount, symbol: String) {
+private fun NetworkAccountContent(chain: Chain, account: NetworkAccount, symbol: String) {
     val hidesBalances = LocalAppState.current.preferences.hideBalances
     fun exact(amount: String) = AmountPresentation.exactAmount(amount, symbol)
     when (account) {
@@ -193,7 +196,7 @@ private fun NetworkAccountContent(account: NetworkAccount, symbol: String) {
                     Text(AppLocalization.string("Stake Address"), style = MaterialTheme.typography.bodyMedium)
                     SelectionContainer {
                         Text(
-                            account.stakeAddress,
+                            readableAddress(account.stakeAddress, chain),
                             style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                             color = secondaryText,
                         )
@@ -312,7 +315,7 @@ internal fun CloseAccountView(wallet: WalletState) {
                     "Everything the account holds when the transaction executes goes to this account, less the fee. The amount shown is its balance now.",
                 ),
             ) {
-                IdentifierValueRow(AppLocalization.string("To"), closing.destination)
+                IdentifierValueRow(AppLocalization.string("To"), displayAddress(artifact.chainId, closing.destination))
                 artifact.memo?.let { PaymentMemoRow(it) }
                 SpectraValueRow(
                     label = AppLocalization.string("Amount"),

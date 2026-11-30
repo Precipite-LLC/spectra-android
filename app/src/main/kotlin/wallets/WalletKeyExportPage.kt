@@ -43,6 +43,7 @@ import com.precipite.spectra.components.SpectraLayout
 import com.precipite.spectra.components.SpectraPage
 import com.precipite.spectra.components.SpectraRowSection
 import com.precipite.spectra.components.WalletPasswordField
+import com.precipite.spectra.components.sensitiveData
 import com.precipite.spectra.components.breakableAnywhere
 import com.precipite.spectra.components.copySecretToClipboard
 import com.precipite.spectra.components.secondaryText
@@ -214,6 +215,7 @@ private fun KeyExportSheet(export: WalletKeyExport, onDismiss: () -> Unit) {
             Text(
                 breakableAnywhere(export.value),
                 modifier = Modifier
+                    .sensitiveData()
                     .fillMaxWidth()
                     .spectraInsetFill()
                     .padding(SpectraLayout.Space.m),

@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.ArrowUpward
@@ -63,7 +64,7 @@ import com.precipite.spectra.components.SpectraGap
 import com.precipite.spectra.components.SpectraHintText
 import com.precipite.spectra.components.SpectraLayout
 import com.precipite.spectra.components.SpectraPage
-import com.precipite.spectra.components.breakableAnywhere
+import com.precipite.spectra.components.readableAddress
 import com.precipite.spectra.components.secondaryText
 import com.precipite.spectra.components.spectraInsetFill
 import com.precipite.spectra.models.AppLocalization
@@ -297,12 +298,14 @@ internal fun AddressBookContactPage(route: SettingsRoute.Contact) {
                 }
                 // Whole and wrapped here, where there is room for it: the list
                 // row shows the same address elided.
-                Text(
-                    breakableAnywhere(contact.address),
-                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
-                    color = secondaryText,
-                    textAlign = TextAlign.Center,
-                )
+                SelectionContainer {
+                    Text(
+                        readableAddress(contact.address, contact.chainId),
+                        style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                        color = secondaryText,
+                        textAlign = TextAlign.Center,
+                    )
+                }
                 CopyButton(value = contact.address, title = AppLocalization.string("Copy"), wide = true)
             }
         }
@@ -419,7 +422,7 @@ fun SaveContactSheet(chain: Chain, address: String, name: String, onDismiss: () 
                 ),
             )
             Text(
-                breakableAnywhere(address),
+                readableAddress(address, chain),
                 style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                 color = secondaryText,
             )

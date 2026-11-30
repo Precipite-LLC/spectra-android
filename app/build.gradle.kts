@@ -19,7 +19,7 @@ android {
         applicationId = "com.precipite.spectra"
         // The package's libraries are linked for this API level: spectra-core's
         // `make android` takes it as ANDROID_MIN_SDK.
-        minSdk = 33
+        minSdk = 34
         targetSdk = 37
         versionCode = 1
         versionName = "0.1"

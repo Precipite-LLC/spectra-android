@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.outlined.BarChart
@@ -33,6 +34,7 @@ import com.precipite.spectra.app.LocalAppState
 import com.precipite.spectra.app.LocalNavigator
 import com.precipite.spectra.app.Routes
 import com.precipite.spectra.components.CoinBadge
+import com.precipite.spectra.components.SourceLabel
 import com.precipite.spectra.components.SpectraCard
 import com.precipite.spectra.components.SpectraDetailCard
 import com.precipite.spectra.components.SpectraDivider
@@ -150,7 +152,7 @@ private fun HeroCard(token: KnownToken) {
                         color = secondaryText,
                     )
                 }
-                TokenSourceTag(token.isBuiltIn)
+                SourceLabel(token.isBuiltIn)
             }
             if (token.description.isNotEmpty()) {
                 Text(token.description, style = MaterialTheme.typography.bodyMedium, color = secondaryText)
@@ -193,9 +195,11 @@ private fun CirculationCard(supply: String) {
 /** A price provider's id for the token, or that none is set. */
 @Composable
 private fun ProviderRow(name: String, id: String) {
-    SpectraValueRow(
-        label = name,
-        value = id.ifEmpty { AppLocalization.string("Not Configured") },
-        valueColor = if (id.isEmpty()) secondaryText else MaterialTheme.colorScheme.onSurface,
-    )
+    SelectionContainer {
+        SpectraValueRow(
+            label = name,
+            value = id.ifEmpty { AppLocalization.string("Not Configured") },
+            valueColor = if (id.isEmpty()) secondaryText else MaterialTheme.colorScheme.onSurface,
+        )
+    }
 }

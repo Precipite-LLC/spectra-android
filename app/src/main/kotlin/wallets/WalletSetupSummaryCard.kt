@@ -32,6 +32,7 @@ import com.precipite.spectra.app.AppState
 import com.precipite.spectra.app.LocalNavigator
 import com.precipite.spectra.app.Routes
 import com.precipite.spectra.app.reportCommandError
+import com.precipite.spectra.components.SourceLabel
 import com.precipite.spectra.components.SpectraColors
 import com.precipite.spectra.components.SpectraDetailCard
 import com.precipite.spectra.components.SpectraDivider
@@ -112,7 +113,7 @@ private fun SummaryCard(app: AppState, chain: Chain, shown: WalletSetupSummary, 
             SpectraHintText(AppLocalization.string("No endpoint yet: nothing is read until you add one."))
         }
         shown.endpoints.forEach { endpoint ->
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.xxs)) {
                 SelectionContainer {
                     Text(
                         endpoint.endpoint,
@@ -120,11 +121,7 @@ private fun SummaryCard(app: AppState, chain: Chain, shown: WalletSetupSummary, 
                         maxLines = 2,
                     )
                 }
-                Text(
-                    AppLocalization.string(if (endpoint.isBuiltIn) "Built-In" else "Custom"),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = secondaryText,
-                )
+                SourceLabel(endpoint.isBuiltIn)
             }
         }
         Row(verticalAlignment = Alignment.CenterVertically) {

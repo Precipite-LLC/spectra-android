@@ -53,7 +53,7 @@ import com.precipite.spectra.components.SpectraLayout
 import com.precipite.spectra.components.SpectraPage
 import com.precipite.spectra.components.SpectraRowGroup
 import com.precipite.spectra.components.WalletPasswordField
-import com.precipite.spectra.components.breakableAnywhere
+import com.precipite.spectra.components.readableAddress
 import com.precipite.spectra.components.secondaryText
 import com.precipite.spectra.models.AppLocalization
 import com.precipite.spectra.models.displayName
@@ -284,7 +284,7 @@ private fun CopyForm(
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 )
                 shown.addresses.forEach { address ->
-                    Text(breakableAnywhere(address), style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
+                    Text(readableAddress(address, target), style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
                 }
                 shown.upgradesWallet?.let { upgrades ->
                     SpectraLabel(

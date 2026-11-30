@@ -27,8 +27,10 @@ import com.precipite.spectra.app.LocalAppState
 import com.precipite.spectra.app.readOrNull
 import com.precipite.spectra.components.EndpointHolderLabel
 import com.precipite.spectra.components.SpectraLayout
+import com.precipite.spectra.components.groupedAddress
 import com.precipite.spectra.components.icon
 import com.precipite.spectra.components.name
+import com.precipite.spectra.components.readableAddress
 import com.precipite.spectra.components.secondaryText
 import com.precipite.spectra.components.spectraInsetFill
 import com.precipite.spectra.models.AppLocalization
@@ -68,7 +70,10 @@ internal fun SendRecipientIdentityView(chain: Chain?, address: String, compact: 
             if (current != null) {
                 EndpointHolderLabel(current)
             } else {
-                Text(address, style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace))
+                Text(
+                    chain?.let { readableAddress(address, it) } ?: groupedAddress(address),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                )
             }
         }
     } else if (current != null) {
