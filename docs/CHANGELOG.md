@@ -1,5 +1,19 @@
 # Changelog
 
+## Beta 278: Draw a hairline inside every badge
+
+- **Every badge draws a hairline inside its disc or tile** (`CoinBadge`,
+  `SpectraLayout.BADGE_EDGE_ALPHA` and `badgeEdgeWidth`): 0.5 dp of
+  `onSurface` at 0.08, along the chain icons' own continuous tile path
+  (before: a white or near-black disc or tile had no visible edge on a page
+  of the same tone).
+- Measured: 2026-12-01, emulator, Add Wallet's chain list in
+  light and dark: the white and near-black tiles show their edge along the
+  continuous corner.
+- Docs: `AGENTS.md` ("Icons": the hairline).
+- Total: 2 .kt files changed (0 new), +49 −1 lines; dependencies
+  unchanged; `make lint` and `make test` passing; `make test-device` not run.
+
 ## Beta 277: Add 49 token icons
 
 - **49 token icons synced from spectra-core** (`app/src/main/assets/crypto/`):
