@@ -1,5 +1,14 @@
 # Changelog
 
+## Beta 277: Add 49 token icons
+
+- **49 token icons synced from spectra-core** (`app/src/main/assets/crypto/`):
+  the marks of 49 of the 64 tokens spectra-core's catalog adds.
+- Total: 0 .kt files changed; asset files: `assets/crypto/` (49 icons new);
+  dependencies
+  unchanged; `make lint` passing; `make test` and `make test-device` not
+  run.
+
 ## Beta 275: Require Android 14; fix state races; align pages with iOS
 
 - **A progress read that lands after a signature or a broadcast is dropped**
