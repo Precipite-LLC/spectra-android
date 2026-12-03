@@ -50,6 +50,7 @@ import uniffi.spectra_core.SendArtifact
 import uniffi.spectra_core.SendNextStep
 import uniffi.spectra_core.SendProgress
 import uniffi.spectra_core.SendStatus
+import uniffi.spectra_core.StakingAction
 import uniffi.spectra_core.displayAddress
 
 /**
@@ -142,15 +143,24 @@ private fun ReviewCard(staking: StakingState, artifact: SendArtifact) {
                     if (intent.amount == null) SpectraHintText(AppLocalization.string("staking.full_position_action"))
                     intent.validatorId?.let { validator ->
                         val name = staking.validatorName(validator)
+                        val vote = intent.action == StakingAction.DELEGATE_VOTE
                         if (name != null) {
-                            SpectraValueRow(label = AppLocalization.string("staking.validator"), value = name)
+                            SpectraValueRow(
+                                label = AppLocalization.string(if (vote) "staking.vote_delegate" else "staking.validator"),
+                                value = name,
+                            )
                             Text(
                                 validator,
                                 style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
                                 color = secondaryText,
                             )
                         } else {
-                            SpectraValueRow(label = AppLocalization.string("staking.validator_identifier"), value = validator)
+                            SpectraValueRow(
+                                label = AppLocalization.string(
+                                    if (vote) "staking.vote_delegate_identifier" else "staking.validator_identifier",
+                                ),
+                                value = validator,
+                            )
                         }
                     }
                     intent.positionId?.let { SpectraValueRow(label = AppLocalization.string("staking.position"), value = it) }

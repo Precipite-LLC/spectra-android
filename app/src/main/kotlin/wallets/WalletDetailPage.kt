@@ -165,7 +165,8 @@ internal fun WalletDetailPage(walletId: String) {
             )
             WalletAction.MULTISIG, WalletAction.SCAN_BLOCKS, WalletAction.COINS, WalletAction.HELD_TOKENS,
             WalletAction.TOKEN_APPROVALS,
-            WalletAction.NFTS, WalletAction.SHIELDED_FUNDS, WalletAction.MWEB_FUNDS, WalletAction.NETWORK_ACCOUNT,
+            WalletAction.NFTS, WalletAction.DAPPS, WalletAction.SHIELDED_FUNDS, WalletAction.MWEB_FUNDS,
+            WalletAction.NETWORK_ACCOUNT,
             WalletAction.ACCESS_KEYS, WalletAction.TOKEN_STORAGE, WalletAction.COIN_OBJECTS, WalletAction.TOKEN_ACCOUNTS,
             WalletAction.TRUST_LINES, WalletAction.SIGN_MESSAGE, WalletAction.VERIFY_MESSAGE,
             -> navigator.push(Routes.WalletTool(walletId, action))

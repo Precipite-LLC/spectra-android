@@ -85,7 +85,7 @@ internal fun WalletStakingView(wallet: WalletState) {
     val availableToStake = app.availableSendCoins(staking.walletId).firstOrNull { it.isNativeCoin }
         ?.let { app.amounts.formattedAssetAmount(it.amount, it.symbol, it.id) }
 
-    LaunchedEffect(staking) { staking.loadValidators() }
+    LaunchedEffect(staking, staking.listAction) { staking.loadValidators() }
     LaunchedEffect(staking.walletId) { staking.loadWalletData() }
     LaunchedEffect(staking.session.id, staking.session.artifact?.revision) { staking.loadSavedArtifacts() }
     LaunchedEffect(staking.request?.id) { staking.request?.id?.let { staking.perform(it, app) } }
@@ -238,7 +238,17 @@ private fun Preparation(
                 onValueChange = { staking.validatorId = it },
                 modifier = Modifier.fillMaxWidth(),
                 enabled = enabled,
-                label = { Text(AppLocalization.string("staking.validator_identifier")) },
+                label = {
+                    Text(
+                        AppLocalization.string(
+                            if (staking.action == StakingAction.DELEGATE_VOTE) {
+                                "staking.vote_delegate_identifier"
+                            } else {
+                                "staking.validator_identifier"
+                            },
+                        ),
+                    )
+                },
                 singleLine = true,
                 keyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.None, autoCorrectEnabled = false),
             )
@@ -252,7 +262,11 @@ private fun Preparation(
                 )
             }
             FilledTonalButton(onClick = chooseValidator, enabled = enabled) {
-                Text(AppLocalization.string("staking.choose_validator"))
+                Text(
+                    AppLocalization.string(
+                        if (staking.action == StakingAction.DELEGATE_VOTE) "staking.choose_vote_delegate" else "staking.choose_validator",
+                    ),
+                )
             }
         }
         if (rules.amountAllowed) {

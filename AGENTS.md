@@ -123,10 +123,17 @@ device without one. Ask before creating or booting a second device. The
 emulator may hold my test wallet, so back up its data before an experiment
 that touches it.
 
-- After the emulator boots, unlock it once (`adb shell input text 1111` then
-  `adb shell input keyevent 66`): until the first unlock after a boot, with a
-  screen lock set, the app's activity does not resolve and `am start` reports
-  it missing.
+- After the emulator boots, unlock it once (`adb shell wm dismiss-keyguard`,
+  then `adb shell input text 1111` and `adb shell input keyevent 66`), and
+  check that `adb shell dumpsys window | grep isKeyguardShowing` says false:
+  until the first unlock after a boot, with a screen lock set, the app's
+  activity does not resolve and `am start` reports it missing, and
+  `make test-device` waits at "Running tests on devices" (the device refuses
+  the instrumentation: "not encryption aware").
+- Keep the screen on while `make test-device` runs (`adb shell svc power
+  stayon true`, and `false` after). If the screen locks first, the run
+  neither proceeds nor fails: it waits at "Running tests on devices" until
+  stopped.
 - `make test-device` uninstalls the app when it finishes, which deletes its
   wallets: install it again with `make install`.
 

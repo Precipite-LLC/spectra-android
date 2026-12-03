@@ -135,6 +135,9 @@ private fun PositionRow(staking: StakingState, position: StakingPosition, canSig
         position.claimableRewardsSmallestUnit?.let {
             SpectraValueRow(label = AppLocalization.string("staking.rewards"), value = amount(it), isHidden = hidesBalances)
         }
+        position.voteDelegateIdentifier?.let {
+            SpectraValueRow(label = AppLocalization.string("staking.vote_delegate"), value = staking.validatorName(it) ?: it)
+        }
         position.pendingRewardsSmallestUnit?.let {
             SpectraValueRow(label = AppLocalization.string("staking.pending_rewards"), value = amount(it), isHidden = hidesBalances)
         }

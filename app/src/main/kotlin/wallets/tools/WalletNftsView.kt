@@ -28,7 +28,9 @@ import com.precipite.spectra.components.SpectraLayout
 import com.precipite.spectra.components.SpectraPage
 import com.precipite.spectra.components.SpectraValueRow
 import com.precipite.spectra.components.spectraRowPadding
+import com.precipite.spectra.models.AmountPresentation
 import com.precipite.spectra.models.AppLocalization
+import com.precipite.spectra.models.coinSymbol
 import com.precipite.spectra.models.isWatchOnly
 import com.precipite.spectra.wallets.title
 import uniffi.spectra_core.NftStandard
@@ -43,12 +45,13 @@ import uniffi.spectra_core.displayAddress
 internal data class SendNftRoute(val walletId: String, val nft: WalletNft) : Route
 
 /**
- * The ERC-721 and ERC-1155 tokens an EVM wallet holds, as core reads them
- * from its network's Blockscout inventory, and sending one: core reads the
- * collection's standard and the wallet's ownership, builds the collection's
- * `safeTransferFrom` as a send, and its page signs and broadcasts it through
- * the same stages. Token images are not loaded: a token's metadata can point
- * at any host, and fetching from it tells that host who looked.
+ * The NFTs a wallet holds, as core reads them: an EVM wallet's ERC-721 and
+ * ERC-1155 tokens from its network's Blockscout inventory, a Cardano
+ * wallet's CIP-25 and CIP-68 assets from their metadata. Sending one, core
+ * checks the standard and the wallet's holding and builds the transfer as a
+ * send, which its page signs and broadcasts through the same stages. Token
+ * images are not loaded: a token's metadata can point at any host, and
+ * fetching from it tells that host who looked.
  */
 @Composable
 internal fun WalletNftsView(wallet: WalletState) {
@@ -87,7 +90,7 @@ internal fun WalletNftsView(wallet: WalletState) {
                                 )
                             }
                         }
-                        IdentifierText("#${nft.tokenId}")
+                        IdentifierText(if (nft.standard.isEvm) "#${nft.tokenId}" else nft.tokenId)
                         IdentifierText(nft.contract, style = MaterialTheme.typography.labelSmall)
                         if (!wallet.signing.isWatchOnly) {
                             ToolRowButton(
@@ -113,7 +116,13 @@ internal val NftStandard.label: String
     get() = when (this) {
         NftStandard.ERC721 -> "ERC-721"
         NftStandard.ERC1155 -> "ERC-1155"
+        NftStandard.CIP25 -> "CIP-25"
+        NftStandard.CIP68 -> "CIP-68"
     }
+
+/** An EVM collection's: a contract and a token id, rather than a Cardano policy and asset name. */
+internal val NftStandard.isEvm: Boolean
+    get() = this == NftStandard.ERC721 || this == NftStandard.ERC1155
 
 /**
  * Sending one NFT: the recipient, and how many of an ERC-1155 token; then
@@ -169,12 +178,22 @@ internal fun SendNftView(wallet: WalletState, nft: WalletNft) {
         val transfer = artifact?.operation as? WalletOperation.TransferNft
         if (artifact != null && transfer != null) {
             ToolSection(
-                footer = AppLocalization.string(
-                    "A contract recipient must accept the token, or the transfer is refused and only the fee is spent.",
-                ),
+                footer = if (nft.standard.isEvm) {
+                    AppLocalization.string(
+                        "A contract recipient must accept the token, or the transfer is refused and only the fee is spent.",
+                    )
+                } else {
+                    null
+                },
             ) {
                 IdentifierValueRow(AppLocalization.string("To"), displayAddress(artifact.chainId, artifact.recipient))
                 SpectraValueRow(label = AppLocalization.string("Quantity"), value = transfer.quantity)
+                artifact.review.transferTerms?.carriedNative?.let { carried ->
+                    SpectraValueRow(
+                        label = AppLocalization.string("Sent With It"),
+                        value = AmountPresentation.exactAmount(carried, artifact.chainId.coinSymbol),
+                    )
+                }
             }
         }
     }
@@ -184,8 +203,8 @@ internal fun SendNftView(wallet: WalletState, nft: WalletNft) {
 private fun NftTokenSection(nft: WalletNft) {
     ToolSection {
         SpectraValueRow(label = AppLocalization.string("Token"), value = nft.title)
-        IdentifierValueRow(AppLocalization.string("Token ID"), nft.tokenId)
+        IdentifierValueRow(AppLocalization.string(if (nft.standard.isEvm) "Token ID" else "Asset Name"), nft.tokenId)
         SpectraValueRow(label = AppLocalization.string("Standard"), value = nft.standard.label)
-        IdentifierValueRow(AppLocalization.string("Contract"), nft.contract)
+        IdentifierValueRow(AppLocalization.string(if (nft.standard.isEvm) "Contract" else "Policy ID"), nft.contract)
     }
 }

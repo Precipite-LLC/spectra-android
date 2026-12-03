@@ -24,6 +24,7 @@ import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material.icons.outlined.Layers
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.PrivacyTip
+import androidx.compose.material.icons.outlined.Public
 import androidx.compose.material.icons.outlined.Savings
 import androidx.compose.material.icons.outlined.Speed
 import androidx.compose.material.icons.outlined.Toll
@@ -81,6 +82,7 @@ val WalletAction.title: String
             WalletAction.HELD_TOKENS -> "Tokens Held"
             WalletAction.TOKEN_APPROVALS -> "Token Approvals"
             WalletAction.NFTS -> "NFTs"
+            WalletAction.DAPPS -> "Dapps"
             WalletAction.SHIELDED_FUNDS -> "Shielded Funds"
             WalletAction.MWEB_FUNDS -> "MWEB Funds"
             WalletAction.NETWORK_ACCOUNT -> "Network Account"
@@ -115,6 +117,7 @@ val WalletAction.icon: ImageVector
         WalletAction.HELD_TOKENS -> Icons.Outlined.Toll
         WalletAction.TOKEN_APPROVALS -> Icons.Outlined.VerifiedUser
         WalletAction.NFTS -> Icons.Outlined.Collections
+        WalletAction.DAPPS -> Icons.Outlined.Public
         WalletAction.SHIELDED_FUNDS -> Icons.Outlined.VisibilityOff
         WalletAction.MWEB_FUNDS -> Icons.Outlined.PrivacyTip
         WalletAction.NETWORK_ACCOUNT -> Icons.Outlined.Speed
