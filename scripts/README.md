@@ -1,6 +1,8 @@
 # Scripts
 
-The tools behind the Makefile, and the source scans run by hand.
+The tools behind the Makefile. Core's own tools are in spectra-core's
+[`scripts/`](https://github.com/Precipite-LLC/spectra-core/blob/main/scripts/README.md),
+among them `build-android-package.sh`, which builds the package the app links.
 
 | File | Purpose |
 |---|---|
