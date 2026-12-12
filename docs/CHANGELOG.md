@@ -1,5 +1,17 @@
 # Changelog
 
+## Beta 286: Sync ten refusal messages from core
+
+- **The string tables are synced from spectra-core** (`assets/strings/`), with ten
+  sentences: core's refusals of a Safe transaction that pays a gas refund, of an
+  Aptos multisig session for another network, of a Solana token recipient
+  that is not a wallet, of an inscription whose postage is dust, of an EVM
+  send to the zero address or to the token's own contract, and of a scanned
+  code asking for a reference, memo or note the payment cannot carry.
+- Total: no .kt files changed; asset files: `assets/strings/`
+  (`RuntimeStrings`, 3 tables); dependencies unchanged; `make lint` passing;
+  tests passing in `make test` 14 → 14; `make test-device` not run.
+
 ## Beta 285: Add Zcash multi-recipient sends, memos and viewing keys
 
 - **A transaction's detail shows the text memo core read for it**
