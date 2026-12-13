@@ -1,5 +1,18 @@
 # Changelog
 
+## Beta 287: Sync five new refusal messages; reword two
+
+- **The string tables are synced from spectra-core** (`assets/strings/`), with five new
+  sentences and two reworded: core's refusals of a SOL transfer below a new
+  account's rent, of a NEAR token recipient that does not exist, of a
+  scanned code with a parameter that does not decode or a Monero payment
+  ID, and of a Substrate junction written with a plus sign; the two Solana
+  recipient refusals read "what is sent to it" in place of "tokens sent to
+  it".
+- Total: no .kt files changed; asset files: `assets/strings/`
+  (`RuntimeStrings`, 3 tables); dependencies unchanged; `make lint` passing;
+  tests passing in `make test` 14 → 14; `make test-device` not run.
+
 ## Beta 286: Sync ten refusal messages from core
 
 - **The string tables are synced from spectra-core** (`assets/strings/`), with ten
