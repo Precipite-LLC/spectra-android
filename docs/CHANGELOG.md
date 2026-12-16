@@ -1,5 +1,17 @@
 # Changelog
 
+## Beta 289: Sync an XRP refusal message; tidy the Measured rule
+
+- **The string tables are synced from spectra-core** (`assets/strings/`), with one new
+  sentence: core's refusal of an XRP payment too small to create the
+  account it pays.
+- Docs: `AGENTS.md` (CHANGELOG: a `Measured:` line gives the date alone
+  and names the device generically).
+- Total: no .kt file changed; asset files: `assets/strings/`
+  (`RuntimeStrings`, 3 tables); dependencies unchanged; `make lint`
+  passing; tests passing in `make test` 14 → 14; `make test-device` not
+  run.
+
 ## Beta 288: Show the deposit a multisig signature reserves
 
 - **A multisig session shows the deposit its next signature reserves**
