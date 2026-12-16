@@ -1,5 +1,15 @@
 # Changelog
 
+## Beta 291: Sync Aptos and Tron fee messages
+
+- **The string tables are synced from spectra-core** (`assets/strings/`), with five new
+  sentences and two removed: core's refusal of an Aptos transfer whose
+  simulation fails and of a gas unit price above its ceiling, in place of
+  the two about a fixed Aptos gas budget, and three Tron fee notes on what
+  a spent free-bandwidth pool burns.
+- Total: no code changed; resource files: `assets/strings/` (3 changed);
+  `make lint` and `make test` passing.
+
 ## Beta 290: Quote sends with the memo entered
 
 - **The send form quotes with the memo entered** (`send/SendFlowState.kt`):
