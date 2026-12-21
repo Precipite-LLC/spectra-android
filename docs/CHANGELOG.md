@@ -1,5 +1,17 @@
 # Changelog
 
+## Beta 293: Show the reason for an expired send
+
+- **A send that expired without landing shows that reason** (`models/CoreModels.kt`): core's
+  new `TransactionFailure` case is given its sentence (before: such a send
+  showed the unconfirmed-broadcast sentence).
+- **The string tables are synced from spectra-core** (`assets/strings/`), with two
+  new sentences: the expiry reason, and core's refusal of a rune send from
+  an address whose inscribed coins the indexer lists in part.
+- Total: 1 .kt file changed, +4 −0 lines; resource files: `assets/strings/` (3
+  changed); core package rebuilt for `WalletState` and
+  `TransactionFailure`; `make lint` and `make test` passing.
+
 ## Beta 292: Reword the incomplete approvals footer
 
 - **An approvals list that is not whole says approvals could not be read**

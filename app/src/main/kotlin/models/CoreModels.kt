@@ -269,6 +269,10 @@ val TransactionRecord.localizedFailureReason: String?
         null -> null
         TransactionFailure.ExecutionFailed ->
             AppLocalization.string("The transaction failed during on-chain execution.")
+        TransactionFailure.Expired ->
+            AppLocalization.string(
+                "The transaction's validity window passed without the network including it; nothing was sent.",
+            )
         TransactionFailure.SubmissionOutcomeUnknown ->
             AppLocalization.string("Submission outcome unknown; check network status before sending again.")
         TransactionFailure.RebroadcastOutcomeUnknown ->
