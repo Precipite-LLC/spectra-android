@@ -1,5 +1,19 @@
 # Changelog
 
+## Beta 292: Reword the incomplete approvals footer
+
+- **An approvals list that is not whole says approvals could not be read**
+  (`wallets/tools/WalletApprovalsView.kt`): the footer reads "Not every approval could be read; more may
+  stand." (before: it named the indexer's list, and core now also marks a
+  list incomplete when an allowance read failed).
+- **The string tables are synced from spectra-core** (`assets/strings/`), with
+  three new sentences and one reworded: core's refusal when the device's
+  clock and a network's time are apart, of a top-up to a fully unbonding
+  nomination pool position and of a Substrate multisig approval that
+  expired, and the approvals footer.
+- Total: 1 .kt file changed, +2 −2 lines; resource files: `assets/strings/` (3
+  changed); `make lint` and `make test` passing.
+
 ## Beta 291: Sync Aptos and Tron fee messages
 
 - **The string tables are synced from spectra-core** (`assets/strings/`), with five new

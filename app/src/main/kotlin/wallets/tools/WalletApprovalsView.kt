@@ -53,13 +53,13 @@ internal fun WalletApprovalsView(wallet: WalletState) {
             } else {
                 ToolListSection(
                     items = read.approvals,
-                    footer = if (read.complete) null else AppLocalization.string("The indexer's list stopped short; more approvals may stand."),
+                    footer = if (read.complete) null else AppLocalization.string("Not every approval could be read; more may stand."),
                 ) { approval ->
                     ApprovalRow(wallet, approval) { navigator.push(RevokeApprovalRoute(wallet.id, approval)) }
                 }
             }
             if (read.approvals.isEmpty() && !read.complete) {
-                ToolSectionFooter(AppLocalization.string("The indexer's list stopped short; more approvals may stand."))
+                ToolSectionFooter(AppLocalization.string("Not every approval could be read; more may stand."))
             }
         }
     }
