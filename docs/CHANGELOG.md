@@ -1,5 +1,14 @@
 # Changelog
 
+## Beta 295: Sync the string tables
+
+- **The string tables are synced from spectra-core** (`assets/strings/`): five
+  sentences added, for refusals of an unproven or foreign EVM replacement, an
+  EVM nonce past the next, a Filecoin ID recipient and what blocks closing an
+  XRP Ledger account, and three removed.
+- Total: no source file changed; resource files: `assets/strings/` (3 changed); core
+  package rebuilt; `make lint` and `make test` passing.
+
 ## Beta 294: Sync the string tables
 
 - **The string tables are synced from spectra-core** (`assets/strings/`): nine
