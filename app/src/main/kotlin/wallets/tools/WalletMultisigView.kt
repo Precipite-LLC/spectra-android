@@ -78,6 +78,7 @@ import com.precipite.spectra.wallets.title
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import uniffi.spectra_core.MultisigAccount
+import uniffi.spectra_core.MultisigOutput
 import uniffi.spectra_core.MultisigSession
 import uniffi.spectra_core.MultisigSigner
 import uniffi.spectra_core.MultisigSpend
@@ -433,6 +434,18 @@ internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSess
         "${formatNativeAmount(session.chain, smallestUnit)?.let { AmountPresentation.localizedDecimal(it) } ?: smallestUnit} " +
             session.chain.coinSymbol
 
+    // An amount as core states it in its coin or token; the raw count where
+    // the wallet's token list does not name the token.
+    fun unitAmount(amount: String?, symbol: String?, raw: String): String =
+        if (amount == null || symbol == null) raw else "${AmountPresentation.localizedDecimal(amount)} $symbol"
+
+    fun outputAmount(output: MultisigOutput): String =
+        if (output.unlimited) {
+            listOfNotNull(AppLocalization.string("Unlimited"), output.symbol).joinToString(" ")
+        } else {
+            unitAmount(output.amount, output.symbol, output.value)
+        }
+
     // The session as core reads it now; as it was, where it cannot be read.
     suspend fun refresh() {
         try {
@@ -547,7 +560,7 @@ internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSess
                 session.inputs.forEach { input ->
                     Column(verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.xxs)) {
                         LabeledLine(
-                            label = amount(input.value),
+                            label = unitAmount(input.amount, input.symbol, input.value),
                             value = AppLocalization.format(
                                 "%lld of %lld signed",
                                 input.signatures.toLong(),
@@ -555,6 +568,7 @@ internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSess
                             ),
                         )
                         IdentifierText(displayAddress(session.chain, input.address))
+                        input.asset?.let { Text(it, style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace), color = secondaryText) }
                     }
                 }
             }
@@ -563,15 +577,23 @@ internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSess
             session.outputs.forEach { output ->
                 Column(verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.xxs)) {
                     LabeledLine(
-                        label = if (output.asset == null) amount(output.value) else output.value,
-                        value = if (output.isChange) AppLocalization.string("Change") else null,
+                        label = outputAmount(output),
+                        value = when {
+                            output.isChange -> AppLocalization.string("Change")
+                            output.isAllowance -> AppLocalization.string("Allowance")
+                            else -> null
+                        },
                     )
                     IdentifierText(displayAddress(session.chain, output.address))
                     output.asset?.let { Text(it, style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace), color = secondaryText) }
                     output.memo?.let { Text(it, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)) }
-                    output.data?.let {
-                        IdentifierText(it, style = MaterialTheme.typography.labelSmall, maxLines = 2)
+                    // A token call's data is what the row already says.
+                    if (output.asset == null) {
+                        output.data?.let {
+                            IdentifierText(it, style = MaterialTheme.typography.labelSmall, maxLines = 2)
+                        }
                     }
+                    output.warnings.forEach { MultisigNotice(it.localizedText) }
                 }
             }
             if (session.fee != "0") {
