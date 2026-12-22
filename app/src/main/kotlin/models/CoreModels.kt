@@ -279,11 +279,15 @@ val TransactionRecord.localizedFailureReason: String?
             AppLocalization.string("Rebroadcast outcome unknown; check network status before retrying.")
         is TransactionFailure.Reported -> reason.message
         is TransactionFailure.Replaced ->
-            AppLocalization.format("Replaced by transaction %@, which pays a higher fee.", reason.transactionHash)
+            AppLocalization.format("Transaction %@ took this one's place.", reason.transactionHash)
         is TransactionFailure.AncestorReplaced ->
             AppLocalization.format(
-                "Evicted by transaction %@, which replaced a transaction this one depends on.",
+                "Transaction %@ took the place of one this transaction depends on.",
                 reason.transactionHash,
+            )
+        TransactionFailure.NonceUsedElsewhere ->
+            AppLocalization.string(
+                "Another transaction from this address used the same nonce, so this one will not be included.",
             )
     }
 

@@ -1,5 +1,35 @@
 # Changelog
 
+## Beta 296: Show multisig problems and notices; name new send and coin states
+
+- **A multisig session that cannot be reviewed is listed and can be discarded**
+  (`WalletMultisigView.kt`): its row shows core's
+  `MultisigSession.problem`, when it was built or read here, and Discard
+  alone (before: core left it out of the list).
+- **A multisig session says what came of its approvals**
+  (`WalletMultisigView.kt`):
+  - Core's `MultisigSession.notice` shows above the actions: that the
+    executing approval is still out, or why the last one sent nothing.
+  - The signer, password and Approve or Sign show only while core's
+    `takesSignatures` is true (before: Approve stayed while the executing
+    approval was out).
+- **An open multisig session is read again when the page is pulled and after
+  every action on it, refused ones included** (`WalletMultisigView.kt`),
+  so a settled one shows as settled.
+- **A failed send names the nonce another transaction used, and a replaced one
+  no longer claims a higher fee** (`CoreModels.kt`): core's new
+  `TransactionFailure` case for a nonce used elsewhere is rendered, and the
+  replaced and ancestor-replaced reasons read that the named transaction took
+  the send's place.
+- **A coin as small as an inscription's postage says it may carry one**
+  (`WalletCoinsView.kt`): core's new `CoinHold` case, on Dogecoin and Litecoin,
+  is titled "May Carry an Inscription".
+- **The string tables are synced from spectra-core** (`assets/strings/`): nine
+  sentences added and three reworded.
+- Total: 3 .kt files changed, +146 −45 lines; resource files:
+  `assets/strings/` (3 changed); core package rebuilt; `make lint` and
+  `make test` passing.
+
 ## Beta 295: Sync the string tables
 
 - **The string tables are synced from spectra-core** (`assets/strings/`): five

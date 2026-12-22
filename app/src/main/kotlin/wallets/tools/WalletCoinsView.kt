@@ -204,6 +204,11 @@ private fun CoinHoldLabel(hold: CoinHold) {
             icon = Icons.AutoMirrored.Outlined.HelpOutline,
             color = SpectraColors.semantic.warning,
         )
+        CoinHold.PostageSized -> SpectraLabel(
+            text = AppLocalization.string("May Carry an Inscription"),
+            icon = Icons.AutoMirrored.Outlined.HelpOutline,
+            color = SpectraColors.semantic.warning,
+        )
     }
 }
 

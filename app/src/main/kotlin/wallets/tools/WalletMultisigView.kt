@@ -240,6 +240,15 @@ internal fun WalletMultisigView(wallet: WalletState) {
             }
             if (currentSessions.isNotEmpty()) {
                 ToolListSection(items = currentSessions, title = AppLocalization.string("Transactions")) { session ->
+                    if (session.problem != null) {
+                        MultisigProblemRow(
+                            session = session,
+                            isWorking = isWorking,
+                            onDiscard = { work { runToCompletion { app.bridge.ready().discardMultisig(session.id) } } },
+                            modifier = Modifier.spectraRowPadding(),
+                        )
+                        return@ToolListSection
+                    }
                     Column(
                         modifier = Modifier.clickable { open(session) }.spectraRowPadding(),
                         verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.xs),
@@ -332,8 +341,76 @@ private fun MultisigSignerRow(signer: MultisigSigner) {
 }
 
 /**
+ * A session core cannot review: why, when it was built or read here, and
+ * its one action, to discard it.
+ */
+@Composable
+private fun MultisigProblemRow(
+    session: MultisigSession,
+    isWorking: Boolean,
+    onDiscard: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var isConfirmingDiscard by rememberSaveable(session.id) { mutableStateOf(false) }
+    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.s)) {
+        session.problem?.let { MultisigNotice(it.localizedText) }
+        session.createdAt?.let {
+            Text(formatUnixDate(it.toDouble()), style = MaterialTheme.typography.bodySmall, color = secondaryText)
+        }
+        DiscardButton(enabled = !isWorking) { isConfirmingDiscard = true }
+    }
+    if (isConfirmingDiscard) {
+        DiscardDialog(onDismiss = { isConfirmingDiscard = false }, onDiscard = onDiscard)
+    }
+}
+
+/** What core says of a session: why it cannot be reviewed, or what came of an approval. */
+@Composable
+private fun MultisigNotice(text: String) {
+    SpectraLabel(
+        text = text,
+        icon = Icons.Outlined.WarningAmber,
+        color = MaterialTheme.colorScheme.onSurface,
+        iconColor = SpectraColors.semantic.warning,
+        style = MaterialTheme.typography.bodyMedium,
+    )
+}
+
+@Composable
+private fun DiscardButton(enabled: Boolean, onClick: () -> Unit) {
+    OutlinedButton(
+        onClick = onClick,
+        enabled = enabled,
+        modifier = Modifier.fillMaxWidth(),
+        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
+    ) { Text(AppLocalization.string("Discard")) }
+}
+
+/** Asks before a session is discarded. */
+@Composable
+private fun DiscardDialog(onDismiss: () -> Unit, onDiscard: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(AppLocalization.string("Discard Transaction")) },
+        text = {
+            Text(AppLocalization.string("This transaction and the signatures it has collected will be deleted from this device."))
+        },
+        confirmButton = {
+            TextButton(onClick = {
+                onDismiss()
+                onDiscard()
+            }) { Text(AppLocalization.string("Discard"), color = MaterialTheme.colorScheme.error) }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text(AppLocalization.string("Cancel")) }
+        },
+    )
+}
+
+/**
  * One session: what it spends and pays, who has signed, and what can be
- * done with it now.
+ * done with it now, as last read; pulling the page, or an action on it,
+ * reads it again.
  */
 @Composable
 internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSession) {
@@ -356,20 +433,43 @@ internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSess
         "${formatNativeAmount(session.chain, smallestUnit)?.let { AmountPresentation.localizedDecimal(it) } ?: smallestUnit} " +
             session.chain.coinSymbol
 
+    // The session as core reads it now; as it was, where it cannot be read.
+    suspend fun refresh() {
+        try {
+            app.bridge.ready().multisigSessions(session.walletId).firstOrNull { it.id == session.id }?.let { session = it }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            if (error == null) error = userErrorMessage(failure)
+        }
+    }
+
     fun work(body: suspend () -> Unit) {
         scope.launch {
             isWorking = true
             try {
-                body()
-                error = null
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                error = userErrorMessage(failure)
+                try {
+                    body()
+                    error = null
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (failure: Exception) {
+                    error = userErrorMessage(failure)
+                }
+                // A refused action can have changed the session too: what came
+                // of an approval in flight is read first.
+                refresh()
+                if (error != null && error == session.notice?.localizedText) error = null
             } finally {
                 isWorking = false
             }
         }
+    }
+
+    fun discard() = work {
+        val current = session
+        runToCompletion { app.bridge.ready().discardMultisig(current.id) }
+        navigator.pop()
     }
 
     fun sign() {
@@ -415,7 +515,20 @@ internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSess
         }
     }
 
-    SpectraPage(title = AppLocalization.string("Multisig Transaction")) {
+    SpectraPage(
+        title = AppLocalization.string("Multisig Transaction"),
+        onRefresh = {
+            error = null
+            refresh()
+        },
+    ) {
+        if (session.problem != null) {
+            ToolSection {
+                MultisigProblemRow(session = session, isWorking = isWorking, onDiscard = { discard() })
+            }
+            error?.let { WalletToolErrorSection(it) }
+            return@SpectraPage
+        }
         ToolSection(title = AppLocalization.string("Transaction")) {
             SelectionContainer {
                 Text(session.transactionId, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
@@ -473,20 +586,23 @@ internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSess
         ) {
             session.signers.forEach { MultisigSignerRow(it) }
         }
+        session.notice?.let { notice -> ToolSection { MultisigNotice(notice.localizedText) } }
         ToolSection(footer = multisigFooter(account, signers.isEmpty() && session.submittedTxid == null)) {
             val submitted = session.submittedTxid
             if (submitted != null) {
                 IdentifierValueRow(AppLocalization.string("Submitted"), submitted)
             } else {
-                if (signers.size > 1 && signer != null) {
-                    SignerPicker(signers = signers, selected = signer, onSelect = { signerId = it.id })
-                }
-                if (signer?.signing?.requiresPassword == true) {
-                    WalletPasswordField(password)
-                }
-                if (signer != null) {
-                    Button(onClick = { sign() }, enabled = !isWorking, modifier = Modifier.fillMaxWidth()) {
-                        Text(AppLocalization.string(if (account.submission == MultisigSubmission.BY_APPROVAL) "Approve" else "Sign"))
+                if (session.takesSignatures) {
+                    if (signers.size > 1 && signer != null) {
+                        SignerPicker(signers = signers, selected = signer, onSelect = { signerId = it.id })
+                    }
+                    if (signer?.signing?.requiresPassword == true) {
+                        WalletPasswordField(password)
+                    }
+                    if (signer != null) {
+                        Button(onClick = { sign() }, enabled = !isWorking, modifier = Modifier.fillMaxWidth()) {
+                            Text(AppLocalization.string(if (account.submission == MultisigSubmission.BY_APPROVAL) "Approve" else "Sign"))
+                        }
                     }
                 }
                 if (session.complete) {
@@ -514,37 +630,13 @@ internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSess
                 Text(AppLocalization.string("Share Transaction"))
             }
             if (session.submittedTxid == null) {
-                OutlinedButton(
-                    onClick = { isConfirmingDiscard = true },
-                    enabled = !isWorking,
-                    modifier = Modifier.fillMaxWidth(),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-                ) { Text(AppLocalization.string("Discard")) }
+                DiscardButton(enabled = !isWorking) { isConfirmingDiscard = true }
             }
         }
         error?.let { WalletToolErrorSection(it) }
     }
     if (isConfirmingDiscard) {
-        AlertDialog(
-            onDismissRequest = { isConfirmingDiscard = false },
-            title = { Text(AppLocalization.string("Discard Transaction")) },
-            text = {
-                Text(AppLocalization.string("This transaction and the signatures it has collected will be deleted from this device."))
-            },
-            confirmButton = {
-                TextButton(onClick = {
-                    isConfirmingDiscard = false
-                    work {
-                        val current = session
-                        runToCompletion { app.bridge.ready().discardMultisig(current.id) }
-                        navigator.pop()
-                    }
-                }) { Text(AppLocalization.string("Discard"), color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = {
-                TextButton(onClick = { isConfirmingDiscard = false }) { Text(AppLocalization.string("Cancel")) }
-            },
-        )
+        DiscardDialog(onDismiss = { isConfirmingDiscard = false }, onDiscard = { discard() })
     }
 }
 
