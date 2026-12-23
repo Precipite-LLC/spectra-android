@@ -14,17 +14,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.PieChart
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.outlined.DeleteForever
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.PieChart
 import androidx.compose.material.icons.outlined.Settings
-import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
@@ -32,12 +28,9 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
@@ -56,7 +49,6 @@ import androidx.navigation3.runtime.entryProvider
 import androidx.navigation3.runtime.rememberSaveableStateHolderNavEntryDecorator
 import androidx.navigation3.ui.NavDisplay
 import com.precipite.spectra.components.SpectraCard
-import com.precipite.spectra.components.SpectraColors
 import com.precipite.spectra.components.SpectraLayout
 import com.precipite.spectra.components.SpectraLogo
 import com.precipite.spectra.components.SpectraTheme
@@ -69,6 +61,7 @@ import com.precipite.spectra.receive.receiveEntries
 import com.precipite.spectra.send.sendEntries
 import com.precipite.spectra.settings.settingsEntries
 import com.precipite.spectra.staking.stakingEntries
+import com.precipite.spectra.wallets.UnreadableStorePage
 import com.precipite.spectra.wallets.tools.walletToolsEntries
 import com.precipite.spectra.wallets.walletsEntries
 import kotlinx.coroutines.launch
@@ -92,7 +85,7 @@ fun SpectraRoot(app: AppState) {
             }
             when {
                 app.isAppLocked -> AppCover { LockCard(app) }
-                app.storeStatus == StoreStatus.UNREADABLE -> AppCover { UnreadableStoreCard(app) }
+                app.storeStatus == StoreStatus.UNREADABLE -> AppCover { UnreadableStorePage(app) }
             }
         }
     }
@@ -216,52 +209,6 @@ private fun LockCard(app: AppState) {
                 modifier = Modifier.padding(start = SpectraLayout.Space.s),
             )
         }
-    }
-}
-
-/**
- * The store holds data this build cannot read. Nothing else can run, so this
- * is the whole app until the data is discarded.
- */
-@Composable
-private fun UnreadableStoreCard(app: AppState) {
-    var isConfirming by remember { mutableStateOf(false) }
-    var isDiscarding by remember { mutableStateOf(false) }
-    var error by remember { mutableStateOf<String?>(null) }
-    CoverCard(
-        icon = Icons.Outlined.WarningAmber,
-        iconTint = SpectraColors.semantic.warning,
-        title = AppLocalization.string("content.unreadable.title"),
-        message = AppLocalization.string("content.unreadable.detail"),
-        error = error,
-    ) {
-        Button(
-            onClick = { isConfirming = true },
-            enabled = !isDiscarding,
-            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
-        ) {
-            Icon(Icons.Outlined.DeleteForever, contentDescription = null, modifier = Modifier.size(20.dp))
-            Text(AppLocalization.string("content.unreadable.reset"), modifier = Modifier.padding(start = SpectraLayout.Space.s))
-        }
-    }
-    if (isConfirming) {
-        AlertDialog(
-            onDismissRequest = { isConfirming = false },
-            title = { Text(AppLocalization.string("content.unreadable.confirm")) },
-            confirmButton = {
-                TextButton(onClick = {
-                    isConfirming = false
-                    // The app's scope, not the screen's: a recreated activity
-                    // would cancel the discard and the reopening after it.
-                    app.scope.launch {
-                        isDiscarding = true
-                        error = app.discardUnreadableStore()
-                        isDiscarding = false
-                    }
-                }) { Text(AppLocalization.string("content.unreadable.reset"), color = MaterialTheme.colorScheme.error) }
-            },
-            dismissButton = { TextButton(onClick = { isConfirming = false }) { Text(AppLocalization.string("Cancel")) } },
-        )
     }
 }
 

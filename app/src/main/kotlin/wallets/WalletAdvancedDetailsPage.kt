@@ -2,6 +2,7 @@ package com.precipite.spectra.wallets
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -297,25 +298,32 @@ internal fun WalletAdvancedDetailsPage(walletId: String) {
 
     if (seedReveal.isShowingSecret) {
         SecureWindow()
-        SecretSheet(
-            title = AppLocalization.string("Seed Phrase"),
+        SeedPhraseSheet(
+            phrase = seedReveal.revealed.orEmpty(),
             onDismiss = {
                 seedReveal.isShowingSecret = false
                 seedReveal.clearSecret()
             },
-        ) {
-            SpectraDetailCard {
-                Text(
-                    AppLocalization.string("Write this down and keep it offline. Anyone with this phrase can control your funds."),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = secondaryText,
-                )
-                // Numbered as it was shown when created, so it is copied down
-                // in order. No Copy: Add to Another Network takes a phrase to
-                // another network without the clipboard.
-                SeedPhraseWordGrid(seedReveal.revealed.orEmpty().whitespaceSeparatedWords())
-            }
+        )
+    }
+}
+
+/** A revealed recovery phrase, over [details] of the wallet it is of where the page has not said them. */
+@Composable
+internal fun SeedPhraseSheet(phrase: String, onDismiss: () -> Unit, details: @Composable ColumnScope.() -> Unit = {}) {
+    SecretSheet(title = AppLocalization.string("Seed Phrase"), onDismiss = onDismiss) {
+        SpectraDetailCard {
+            Text(
+                AppLocalization.string("Write this down and keep it offline. Anyone with this phrase can control your funds."),
+                style = MaterialTheme.typography.bodyMedium,
+                color = secondaryText,
+            )
+            // Numbered as it was shown when created, so it is copied down
+            // in order. No Copy: Add to Another Network takes a phrase to
+            // another network without the clipboard.
+            SeedPhraseWordGrid(phrase.whitespaceSeparatedWords())
         }
+        details()
     }
 }
 

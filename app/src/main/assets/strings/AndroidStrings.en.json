@@ -11,5 +11,7 @@
   "Check the spelling or try a new search.": "Check the spelling or try a new search.",
   "No Results for “%@”": "No Results for “%@”",
   "Choose which categories to remove from this device. Selected items are deleted locally and some options also clear data in secure storage.": "Choose which categories to remove from this device. Selected items are deleted locally and some options also clear data in secure storage.",
-  "This device's WebView can't open a dapp. Update Android System WebView and try again.": "This device's WebView can't open a dapp. Update Android System WebView and try again."
+  "This device's WebView can't open a dapp. Update Android System WebView and try again.": "This device's WebView can't open a dapp. Update Android System WebView and try again.",
+  "The wallets in the saved data could not be listed, so it cannot be reset yet.": "The wallets in the saved data could not be listed, so it cannot be reset yet.",
+  "This device holds no phrase or key for this wallet.": "This device holds no phrase or key for this wallet."
 }

@@ -50,6 +50,7 @@ import uniffi.spectra_core.DappApprovalRequest
 import uniffi.spectra_core.DappAssetAmount
 import uniffi.spectra_core.DappDataReview
 import uniffi.spectra_core.DappMessageReview
+import uniffi.spectra_core.DappOutputReview
 import uniffi.spectra_core.DappPsbtReview
 import uniffi.spectra_core.DappStakeAction
 import uniffi.spectra_core.DappTransactionReview
@@ -188,16 +189,16 @@ private fun DappTransactionReviewSections(origin: String, review: DappTransactio
         SpectraValueRow(label = AppLocalization.string("Network Fee"), value = coin(review.fee))
     }
     if (review.outputs.isNotEmpty()) {
-        ToolListSection(items = review.outputs, title = AppLocalization.string("Sent To")) { output ->
-            Column(modifier = Modifier.spectraRowPadding(), verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.xs)) {
-                AddressText(output.address, chain)
-                AmountText(coin(output.ada))
-                output.assets.forEach { AmountText(it.text) }
-                if (output.isScript) {
-                    SpectraLabel(text = AppLocalization.string("Smart Contract"), icon = Icons.Outlined.Code, color = secondaryText)
-                }
-            }
-        }
+        ToolListSection(items = review.outputs, title = AppLocalization.string("Sent To")) { DappOutputRow(it, chain) }
+    }
+    if (review.scriptSpends.isNotEmpty()) {
+        ToolListSection(
+            items = review.scriptSpends,
+            title = AppLocalization.string("Taken from Scripts"),
+            footer = AppLocalization.string(
+                "Your signature may be what unlocks these funds. Spectra cannot tell whose they are.",
+            ),
+        ) { DappOutputRow(it, chain) }
     }
     review.collateral?.let { collateral ->
         ToolSection { SpectraValueRow(label = AppLocalization.string("Collateral at Risk"), value = coin(collateral)) }
@@ -244,6 +245,19 @@ private fun DappTransactionReviewSections(origin: String, review: DappTransactio
             value = review.transactionId,
             style = SpectraValueStyle.Identifier,
         )
+    }
+}
+
+/** What one address receives, or what a script held: the address whole, then each amount. */
+@Composable
+private fun DappOutputRow(output: DappOutputReview, chain: Chain) {
+    Column(modifier = Modifier.spectraRowPadding(), verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.xs)) {
+        AddressText(output.address, chain)
+        AmountText(AppLocalization.format("%@ %@", output.ada, chain.coinSymbol))
+        output.assets.forEach { AmountText(it.text) }
+        if (output.isScript) {
+            SpectraLabel(text = AppLocalization.string("Smart Contract"), icon = Icons.Outlined.Code, color = secondaryText)
+        }
     }
 }
 

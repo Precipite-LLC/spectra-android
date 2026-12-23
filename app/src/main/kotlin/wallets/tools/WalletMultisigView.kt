@@ -69,12 +69,14 @@ import com.precipite.spectra.models.coinSymbol
 import com.precipite.spectra.models.localizedText
 import com.precipite.spectra.models.requiresPassword
 import com.precipite.spectra.models.userErrorMessage
+import com.precipite.spectra.models.warningMessages
 import com.precipite.spectra.send.DiscardButton
 import com.precipite.spectra.send.DiscardDialog
 import com.precipite.spectra.send.SendPaymentMemoField
 import com.precipite.spectra.wallets.title
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import uniffi.spectra_core.Chain
 import uniffi.spectra_core.MultisigAccount
 import uniffi.spectra_core.MultisigOutput
 import uniffi.spectra_core.MultisigSession
@@ -83,6 +85,7 @@ import uniffi.spectra_core.MultisigSpend
 import uniffi.spectra_core.MultisigSubmission
 import uniffi.spectra_core.PaymentMemo
 import uniffi.spectra_core.PaymentMemoKind
+import uniffi.spectra_core.SendArtifact
 import uniffi.spectra_core.WalletAction
 import uniffi.spectra_core.WalletState
 import uniffi.spectra_core.displayAddress
@@ -95,6 +98,21 @@ internal data class MultisigSessionRoute(
     val account: MultisigAccount,
     val session: MultisigSession,
 ) : Route
+
+/**
+ * One of a Safe's owners executing a session its owners signed: a page of
+ * the wallet [walletId], the owner's and not the Safe's, whose key signs the
+ * executing transaction and whose coin pays its fee.
+ */
+internal data class SafeExecutionRoute(
+    val walletId: String,
+    val account: MultisigAccount,
+    val session: MultisigSession,
+) : Route {
+    /** Core's build of the execution, sent by the wallet the page is of. */
+    suspend fun build(execute: suspend (sessionId: String, executorWalletId: String) -> SendArtifact): SendArtifact =
+        execute(session.id, walletId)
+}
 
 /**
  * A multisig account as core reads its policy, and its sessions: build a
@@ -385,10 +403,47 @@ private fun MultisigDiscardDialog(onDismiss: () -> Unit, onDiscard: () -> Unit) 
     )
 }
 
+// An amount as core states it in its coin or token; the raw count where the
+// wallet's token list does not name the token.
+private fun unitAmount(amount: String?, symbol: String?, raw: String): String =
+    if (amount == null || symbol == null) raw else "${AmountPresentation.localizedDecimal(amount)} $symbol"
+
+private val MultisigOutput.amountText: String
+    get() = if (unlimited) {
+        listOfNotNull(AppLocalization.string("Unlimited"), symbol).joinToString(" ")
+    } else {
+        unitAmount(amount, symbol, value)
+    }
+
+/** One thing a session pays: how much, to whom, and what core warns of in it. */
+@Composable
+private fun MultisigOutputRow(output: MultisigOutput, chain: Chain) {
+    Column(verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.xxs)) {
+        LabeledLine(
+            label = output.amountText,
+            value = when {
+                output.isChange -> AppLocalization.string("Change")
+                output.isAllowance -> AppLocalization.string("Allowance")
+                else -> null
+            },
+        )
+        IdentifierText(displayAddress(chain, output.address))
+        output.asset?.let { Text(it, style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace), color = secondaryText) }
+        output.memo?.let { Text(it, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)) }
+        // A token call's data is what the row already says.
+        if (output.asset == null) {
+            output.data?.let {
+                IdentifierText(it, style = MaterialTheme.typography.labelSmall, maxLines = 2)
+            }
+        }
+        output.warnings.forEach { MultisigNotice(it.localizedText) }
+    }
+}
+
 /**
  * One session: what it spends and pays, who has signed, and what can be
- * done with it now, as last read; pulling the page, or an action on it,
- * reads it again.
+ * done with it now, as last read; pulling the page, an action on it, or
+ * returning to it reads it again.
  */
 @Composable
 internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSession) {
@@ -410,18 +465,6 @@ internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSess
     fun amount(smallestUnit: String): String =
         "${formatNativeAmount(session.chain, smallestUnit)?.let { AmountPresentation.localizedDecimal(it) } ?: smallestUnit} " +
             session.chain.coinSymbol
-
-    // An amount as core states it in its coin or token; the raw count where
-    // the wallet's token list does not name the token.
-    fun unitAmount(amount: String?, symbol: String?, raw: String): String =
-        if (amount == null || symbol == null) raw else "${AmountPresentation.localizedDecimal(amount)} $symbol"
-
-    fun outputAmount(output: MultisigOutput): String =
-        if (output.unlimited) {
-            listOfNotNull(AppLocalization.string("Unlimited"), output.symbol).joinToString(" ")
-        } else {
-            unitAmount(output.amount, output.symbol, output.value)
-        }
 
     // The session as core reads it now; as it was, where it cannot be read.
     suspend fun refresh() {
@@ -484,26 +527,15 @@ internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSess
         }
     }
 
-    fun submit(executor: WalletState?) {
-        scope.launch {
-            if (executor != null) {
-                val failure = app.authenticate(
-                    DeviceAuthenticationAction.SEND,
-                    AppLocalization.format("Authenticate to sign from %@", executor.name),
-                )
-                if (failure != null) {
-                    error = failure
-                    return@launch
-                }
-            }
-            work {
-                val typed = if (executor == null || password.text.isEmpty()) null else password.text.toString()
-                val current = session
-                session = runToCompletion { app.bridge.ready().submitMultisig(current.id, executor?.id, typed) }
-                password.clearText()
-            }
-        }
+    fun submit() = work {
+        val current = session
+        session = runToCompletion { app.bridge.ready().submitMultisig(current.id) }
     }
+
+    // The page is composed again on return from the one that executes the
+    // session, on the session its route holds: read what became of it before
+    // it can be acted on.
+    LaunchedEffect(Unit) { work {} }
 
     SpectraPage(
         title = AppLocalization.string("Multisig Transaction"),
@@ -551,31 +583,11 @@ internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSess
             }
         }
         ToolSection(title = AppLocalization.string("Pays")) {
-            session.outputs.forEach { output ->
-                Column(verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.xxs)) {
-                    LabeledLine(
-                        label = outputAmount(output),
-                        value = when {
-                            output.isChange -> AppLocalization.string("Change")
-                            output.isAllowance -> AppLocalization.string("Allowance")
-                            else -> null
-                        },
-                    )
-                    IdentifierText(displayAddress(session.chain, output.address))
-                    output.asset?.let { Text(it, style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace), color = secondaryText) }
-                    output.memo?.let { Text(it, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace)) }
-                    // A token call's data is what the row already says.
-                    if (output.asset == null) {
-                        output.data?.let {
-                            IdentifierText(it, style = MaterialTheme.typography.labelSmall, maxLines = 2)
-                        }
-                    }
-                    output.warnings.forEach { MultisigNotice(it.localizedText) }
-                }
-            }
+            session.outputs.forEach { MultisigOutputRow(it, session.chain) }
             if (session.fee != "0") {
                 SpectraValueRow(label = AppLocalization.string("Network Fee"), value = amount(session.fee))
             }
+            session.warningMessages.forEach { MultisigNotice(it) }
             session.deposit?.let {
                 SpectraValueRow(label = AppLocalization.string("Reserved Deposit"), value = amount(it))
             }
@@ -607,12 +619,16 @@ internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSess
                 if (session.complete) {
                     when (account.submission) {
                         MultisigSubmission.AS_IS -> Button(
-                            onClick = { submit(null) },
+                            onClick = { submit() },
                             enabled = !isWorking,
                             modifier = Modifier.fillMaxWidth(),
                         ) { Text(AppLocalization.string("Submit")) }
                         MultisigSubmission.BY_EXECUTOR -> if (signer != null) {
-                            Button(onClick = { submit(signer) }, enabled = !isWorking, modifier = Modifier.fillMaxWidth()) {
+                            Button(
+                                onClick = { navigator.push(SafeExecutionRoute(signer.id, account, session)) },
+                                enabled = !isWorking,
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
                                 Text(AppLocalization.format("Execute as %@", signer.name))
                             }
                         }
@@ -628,7 +644,9 @@ internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSess
                 SpectraGap()
                 Text(AppLocalization.string("Share Transaction"))
             }
-            if (session.submittedTxid == null) {
+            // One whose transaction failed says so in its notice; core
+            // refuses to discard one that may still be on the network.
+            if (session.submittedTxid == null || session.notice != null) {
                 DiscardButton(enabled = !isWorking) { isConfirmingDiscard = true }
             }
         }
@@ -636,6 +654,46 @@ internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSess
     }
     if (isConfirmingDiscard) {
         MultisigDiscardDialog(onDismiss = { isConfirmingDiscard = false }, onDiscard = { discard() })
+    }
+}
+
+/**
+ * Executing a Safe's session from [executor], one of its owners: core builds
+ * the transaction that carries the owners' signatures to the Safe, and the
+ * page reviews its fee, signs it with the executor's key and broadcasts it
+ * through the stages every transaction goes through.
+ */
+@Composable
+internal fun SafeExecutionView(executor: WalletState, route: SafeExecutionRoute) {
+    val app = LocalAppState.current
+    val session = route.session
+    WalletOperationPage(
+        wallet = executor,
+        title = AppLocalization.string("Execute Transaction"),
+        authenticationReason = AppLocalization.format("Authenticate to sign from %@", executor.name),
+        submittedText = AppLocalization.string("Submitted. The Safe's transaction is done once this confirms."),
+        build = {
+            route.build { sessionId, executorWalletId -> app.bridge.ready().buildSafeExecution(sessionId, executorWalletId) }
+        },
+    ) { _ ->
+        ToolSection(
+            title = AppLocalization.string("Safe"),
+            footer = AppLocalization.format(
+                "This executes the Safe's transaction shown here. %@ signs it and pays its network fee.",
+                executor.name,
+            ),
+        ) {
+            SelectionContainer {
+                Text(
+                    readableAddress(route.account.address, route.account.chain),
+                    style = MaterialTheme.typography.bodyMedium.copy(fontFamily = FontFamily.Monospace),
+                )
+            }
+            session.sequence?.let { SpectraValueRow(label = AppLocalization.string("Sequence"), value = it) }
+        }
+        ToolSection(title = AppLocalization.string("Pays")) {
+            session.outputs.forEach { MultisigOutputRow(it, session.chain) }
+        }
     }
 }
 

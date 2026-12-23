@@ -12,7 +12,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Build
-import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.CellTower
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -68,7 +67,6 @@ internal val SendStatus.title: String
         when (this) {
             SendStatus.AWAITING_SIGNATURE -> "Built, awaiting signing"
             SendStatus.SIGNED -> "Signed, not submitted"
-            SendStatus.REJECTED -> "Submission rejected"
             SendStatus.UNCERTAIN -> "Submission uncertain"
             SendStatus.AWAITING_CONFIRMATION -> "Awaiting confirmation"
             SendStatus.CONFIRMED -> "Confirmed on-chain"
@@ -82,13 +80,13 @@ internal val SendStatus.icon: ImageVector
         SendStatus.SIGNED -> Icons.Outlined.Draw
         SendStatus.AWAITING_CONFIRMATION -> Icons.Outlined.Schedule
         SendStatus.CONFIRMED -> Icons.Outlined.Check
-        SendStatus.REJECTED, SendStatus.UNCERTAIN, SendStatus.FAILED -> Icons.Outlined.WarningAmber
+        SendStatus.UNCERTAIN, SendStatus.FAILED -> Icons.Outlined.WarningAmber
     }
 
 internal val SendStatus.color: Color
     @Composable get() = when (this) {
         SendStatus.CONFIRMED -> SpectraColors.semantic.success
-        SendStatus.REJECTED, SendStatus.FAILED -> SpectraColors.semantic.failure
+        SendStatus.FAILED -> SpectraColors.semantic.failure
         SendStatus.AWAITING_SIGNATURE, SendStatus.SIGNED, SendStatus.UNCERTAIN, SendStatus.AWAITING_CONFIRMATION ->
             SpectraColors.semantic.warning
     }
@@ -103,7 +101,6 @@ internal val SubmissionOutcome.title: String
     get() = AppLocalization.string(
         when (this) {
             SubmissionOutcome.ACCEPTED -> "Node accepted"
-            SubmissionOutcome.REJECTED -> "Node rejected"
             SubmissionOutcome.UNCERTAIN -> "Submission uncertain"
         },
     )
@@ -111,14 +108,12 @@ internal val SubmissionOutcome.title: String
 internal val SubmissionOutcome.icon: ImageVector
     get() = when (this) {
         SubmissionOutcome.ACCEPTED -> Icons.Outlined.CheckCircle
-        SubmissionOutcome.REJECTED -> Icons.Outlined.Cancel
         SubmissionOutcome.UNCERTAIN -> Icons.AutoMirrored.Outlined.HelpOutline
     }
 
 internal val SubmissionOutcome.color: Color
     @Composable get() = when (this) {
         SubmissionOutcome.ACCEPTED -> SpectraColors.semantic.success
-        SubmissionOutcome.REJECTED -> SpectraColors.semantic.failure
         SubmissionOutcome.UNCERTAIN -> SpectraColors.semantic.warning
     }
 

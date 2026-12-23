@@ -50,7 +50,7 @@ enum class StoreStatus {
      */
     OPEN,
 
-    /** Core cannot read what is stored: discarding it is the only way out. */
+    /** Core cannot read what is stored: the wallets it still names give up their secrets, and discarding it is the only way on. */
     UNREADABLE,
 }
 

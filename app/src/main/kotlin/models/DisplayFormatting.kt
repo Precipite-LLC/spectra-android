@@ -3,9 +3,11 @@ package com.precipite.spectra.models
 import android.icu.text.DateFormat
 import android.icu.text.NumberFormat
 import android.icu.text.RelativeDateTimeFormatter
+import uniffi.spectra_core.Chain
 import uniffi.spectra_core.EvmRecipientPreflightWarning
 import uniffi.spectra_core.HighRiskSendWarning
 import uniffi.spectra_core.LocalizableMessage
+import uniffi.spectra_core.MultisigSession
 import uniffi.spectra_core.ReviewWarning
 import uniffi.spectra_core.SendArtifact
 import uniffi.spectra_core.SendDestinationActivity
@@ -59,7 +61,19 @@ val HighRiskSendWarning.localizedText: String
  * same list wherever an artifact is reviewed.
  */
 val SendArtifact.reviewWarningMessages: List<String>
-    get() = review.warnings.map { warning ->
+    get() = reviewWarningMessages(review.warnings, chainId, symbol)
+
+/** What core says of a multisig session before it is signed, worded as a send's review is. */
+val MultisigSession.warningMessages: List<String>
+    get() = reviewWarningMessages(warnings, chain, chain.coinSymbol)
+
+/**
+ * [warnings] of a transaction on [chain], worded. [symbol] is the asset a
+ * send moves, which the token's own fee is in; the network fee's warning
+ * names its asset itself, and a multisig session carries only that one.
+ */
+private fun reviewWarningMessages(warnings: List<ReviewWarning>, chain: Chain, symbol: String): List<String> =
+    warnings.map { warning ->
         when (warning) {
             is ReviewWarning.Risk -> warning.warning.localizedText
             is ReviewWarning.Contract -> warning.warning.localizedText
@@ -72,30 +86,30 @@ val SendArtifact.reviewWarningMessages: List<String>
             )
             is ReviewWarning.CarriesNative -> AppLocalization.format(
                 "The token goes with %@ %@, which the recipient keeps.",
-                AmountPresentation.localizedDecimal(warning.amount), chainId.coinSymbol,
+                AmountPresentation.localizedDecimal(warning.amount), chain.coinSymbol,
             )
             is ReviewWarning.RegistersRecipient -> AppLocalization.format(
                 "The token has not registered the recipient. This send registers it first for %@ %@, which the token keeps for the recipient.",
-                AmountPresentation.localizedDecimal(warning.deposit), chainId.coinSymbol,
+                AmountPresentation.localizedDecimal(warning.deposit), chain.coinSymbol,
             )
             is ReviewWarning.TransferHook -> AppLocalization.format(
                 "This token runs program %@ on every transfer, and it can refuse this one.", warning.program,
             )
             is ReviewWarning.TexHop -> AppLocalization.format(
                 "A TEX address is paid in two transactions, through a one-time address of this wallet. If the second is never mined, %@ %@ waits there until it is shielded back.",
-                AmountPresentation.localizedDecimal(warning.amount), chainId.coinSymbol,
+                AmountPresentation.localizedDecimal(warning.amount), chain.coinSymbol,
             )
-            is ReviewWarning.HighFee -> highFeeMessage(warning)
+            is ReviewWarning.HighFee -> highFeeMessage(warning, chain)
         }
     }
 
 /** The fee beside everything sent, each with what core valued it at, in the currency it valued them in. */
-private fun SendArtifact.highFeeMessage(warning: ReviewWarning.HighFee): String {
+private fun highFeeMessage(warning: ReviewWarning.HighFee, chain: Chain): String {
     val amounts = AmountPresentation(assetPrecision = null, valuation = null, selectedFiatCurrency = warning.currency)
-    val sent = AmountPresentation.exactAmount(warning.amount, symbol)
+    val sent = AmountPresentation.exactAmount(warning.amount, warning.symbol)
     return AppLocalization.format(
         "The network fee of %@ is high for an amount of %@. Check both before signing.",
-        amounts.compactNetworkFee(warning.fee, warning.feeValue, chainId),
+        amounts.compactNetworkFee(warning.fee, warning.feeValue, chain),
         amounts.formattedFiatIfAvailable(warning.amountValue)?.let { "$sent (~$it)" } ?: sent,
     )
 }

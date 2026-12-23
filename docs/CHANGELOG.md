@@ -1,5 +1,55 @@
 # Changelog
 
+## Beta 299: Show secrets of unreadable stores; review Safe executions; warn of multisig fees
+
+- **A store that cannot be read lists its wallets, and shows each one's phrase
+  or key before the reset** (`UnreadableStorePage.kt`; before: the reset was
+  the only thing offered):
+  - A wallet shows the name, network, address and derivation path the store
+    still says, "Unknown" for what it lost, and the same beside its phrase or
+    key.
+  - A phrase wallet set up with a passphrase or an HMAC master key says that
+    the phrase alone restores a different wallet, and one whose path is lost
+    says so.
+  - The phrase or key takes device authentication, and the wallet's password
+    where it has one.
+  - A list core calls incomplete says that wallets may be missing, and the
+    reset then takes a second confirmation.
+  - Where the wallets cannot be listed, the page shows why and offers Retry
+    and no reset.
+- **A Safe's session is executed as a transaction of the owner's own**
+  (`WalletMultisigView.kt`): Execute opens a page of the executing owner's
+  wallet, which shows the Safe and what its transaction pays, reviews the
+  network fee, then signs and broadcasts (before: Execute signed and submitted
+  it at once, with no fee shown).
+- **A multisig session shows core's warning of a high network fee**
+  (`WalletMultisigView.kt`, `DisplayFormatting.kt`), worded as a send's, and
+  the warning names the asset core compared the fee with.
+- **A multisig session whose transaction failed can be discarded**
+  (`WalletMultisigView.kt`; before: one with a transaction id could not).
+- **An open multisig session is read again on return to its page**
+  (`WalletMultisigView.kt`).
+- **A Cardano dApp transaction lists what it takes from scripts**
+  (`DappApprovalViews.kt`), below what it sends.
+- **A pending transaction that can only be cancelled says that only a plain
+  payment of the coin can be sped up** (`TransactionDetailScreen.kt`; before:
+  it called every such one a token transfer).
+- **The rejected status and outcome of a send are gone**
+  (`SendStageComponents.kt`), as core no longer reports them.
+- **The string tables are synced from spectra-core** (`assets/strings/`):
+  31 sentences added, 13 removed, one reworded; and `AndroidStrings` holds two
+  more, for a store whose wallets cannot be listed and a wallet with no phrase
+  or key.
+- Tests: 4 new
+  - unreadable store 3: unlisted wallets given up without a second
+    confirmation; a path called lost for a wallet that has none.
+  - Safe execution 1: the execution built from a wallet other than the
+    executing owner's.
+- Docs: `ANDROID-UI.md` (What Android does differently).
+- Total: 16 .kt files changed (3 new), +728 −167 lines; resource files:
+  `assets/strings/` (6 changed); core package rebuilt; `make lint` and
+  `make test` passing.
+
 ## Beta 298: Discard unsent sends; warn of high fees; name every recipient
 
 - **A send that was never submitted can be discarded** (`SendDiscard.kt`,

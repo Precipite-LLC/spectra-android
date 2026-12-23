@@ -318,7 +318,7 @@ private fun PendingActionsCard(app: AppState, transaction: TransactionRecord) {
                     } else if (it.canSpeedUp) {
                         "This opens the Send composer with the same nonce and higher fee defaults so you can safely speed up or cancel the pending transaction."
                     } else {
-                        "This opens the Send composer with the same nonce and higher fee defaults so you can cancel the pending transfer. A token transfer cannot be rebuilt from its record, so it cannot be sped up."
+                        "This opens the Send composer with the same nonce and higher fee defaults so you can cancel the pending transaction. Only a plain payment of the network's coin can be sped up."
                     },
                 ),
                 style = MaterialTheme.typography.bodySmall,

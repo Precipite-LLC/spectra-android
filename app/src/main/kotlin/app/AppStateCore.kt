@@ -324,12 +324,16 @@ suspend fun AppState.resetSelectedData(scopes: Set<ResetScope>): String? {
     return null
 }
 
-/** Replace a store core could not read. `null` once the app runs on the new, empty store. */
-suspend fun AppState.discardUnreadableStore(): String? {
+/**
+ * Replace a store core could not read. `null` once the app runs on the new,
+ * empty store. [acceptUnlisted] only once the user has accepted losing the
+ * wallets core could not list.
+ */
+suspend fun AppState.discardUnreadableStore(acceptUnlisted: Boolean): String? {
     authenticate(DeviceAuthenticationAction.RESET_DATA, AppLocalization.string("Authenticate to reset wallet data"))
         ?.let { return it }
     try {
-        bridge.discardUnreadableStore()
+        bridge.discardUnreadableStore(acceptUnlisted)
     } catch (error: Exception) {
         return userErrorMessage(error)
     }

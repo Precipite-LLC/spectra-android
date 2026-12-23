@@ -5,6 +5,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import uniffi.spectra_core.RefreshEngine
 import uniffi.spectra_core.RefreshObserver
+import uniffi.spectra_core.UnreadableStore
+import uniffi.spectra_core.WalletKeyExport
 import uniffi.spectra_core.WalletService
 import java.io.File
 
@@ -45,14 +47,23 @@ class WalletServiceBridge(
         return svc
     }
 
+    /** The wallets a store `openState` reported unreadable still names, read without opening it. */
+    suspend fun unreadableStore(): UnreadableStore = service().unreadableStore(sqliteDbPath())
+
+    /** The key of [walletId], a wallet of the unreadable store imported from one. */
+    suspend fun exportUnreadableWalletKey(walletId: String, password: String?): WalletKeyExport =
+        service().exportUnreadableWalletKey(sqliteDbPath(), walletId, password)
+
     /**
      * Delete a store `openState` reported unreadable, with the secrets of the
      * wallets it names, and bind the empty one core opens in its place.
+     * [acceptUnlisted] says that the user was told it may hold wallets
+     * [unreadableStore] does not list; core refuses such a store without it.
      */
-    suspend fun discardUnreadableStore() {
+    suspend fun discardUnreadableStore(acceptUnlisted: Boolean) {
         val svc = service()
         openLock.withLock {
-            svc.discardState(sqliteDbPath())
+            svc.discardState(sqliteDbPath(), acceptUnlisted)
             if (suppliedService == null) svc.configureNetworkRuntime(torCacheDirectory())
             stateIsOpen = true
         }

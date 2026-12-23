@@ -3,6 +3,7 @@ package com.precipite.spectra.wallets
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -195,15 +196,19 @@ internal fun WalletKeyExportPage(walletId: String) {
     val shown = reveal.revealed
     if (reveal.isShowingSecret && shown != null) {
         SecureWindow()
-        KeyExportSheet(shown) {
-            reveal.isShowingSecret = false
-            reveal.clearSecret()
-        }
+        KeyExportSheet(
+            shown,
+            onDismiss = {
+                reveal.isShowingSecret = false
+                reveal.clearSecret()
+            },
+        )
     }
 }
 
+/** A revealed key, over [details] of the wallet it is of where the page has not said them. */
 @Composable
-private fun KeyExportSheet(export: WalletKeyExport, onDismiss: () -> Unit) {
+internal fun KeyExportSheet(export: WalletKeyExport, onDismiss: () -> Unit, details: @Composable ColumnScope.() -> Unit = {}) {
     val context = LocalContext.current
     var didCopy by remember(export) { mutableStateOf(false) }
     SecretSheet(title = export.kind.title, onDismiss = onDismiss) {
@@ -241,5 +246,6 @@ private fun KeyExportSheet(export: WalletKeyExport, onDismiss: () -> Unit) {
             }
             SpectraHintText(AppLocalization.string("A copied key stays on this device and leaves the clipboard after a minute."))
         }
+        details()
     }
 }

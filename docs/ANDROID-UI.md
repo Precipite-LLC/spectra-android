@@ -145,8 +145,9 @@ card, `medium` an inner surface, `small` a control.
 - **Recents:** the recents screen never shows the app's content
   (`setRecentsScreenshotEnabled(false)`), as the iOS app switcher shows its
   logo cover.
-- **Lock:** the lock and the unreadable-store cover are a full-screen dialog
-  above everything the app shows, as iOS covers the app with a window.
+- **Lock:** the lock is a full-screen dialog above everything the app shows,
+  as iOS covers the app with a window. The page of a store core cannot read
+  is one too, where iOS shows it in place of the tabs.
 - **Device authentication:** `BiometricPrompt` with strong biometrics or the
   screen lock, where iOS asks for Face ID, Touch ID or the passcode.
 - **Notifications:** an accepted send shows an ongoing notification until

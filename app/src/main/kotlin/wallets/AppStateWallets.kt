@@ -14,6 +14,7 @@ import com.precipite.spectra.models.title
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import uniffi.spectra_core.SeedPhraseReveal
+import uniffi.spectra_core.UnreadableWallet
 import uniffi.spectra_core.WalletKeyExport
 import uniffi.spectra_core.WalletKeyKind
 import uniffi.spectra_core.WalletState
@@ -23,14 +24,20 @@ import uniffi.spectra_core.WalletState
  * goes to core as typed; core applies its password rule and says why a
  * phrase was not revealed.
  */
-suspend fun AppState.revealSeedPhrase(wallet: WalletState, password: String? = null): String {
+suspend fun AppState.revealSeedPhrase(wallet: WalletState, password: String? = null): String =
+    revealSeedPhrase(wallet.id, wallet.name, password)
+
+/** The same for a wallet of a store core cannot read: the phrase is sealed apart from it. */
+suspend fun AppState.revealSeedPhrase(wallet: UnreadableWallet, password: String?): String =
+    revealSeedPhrase(wallet.id, wallet.displayName, password)
+
+private suspend fun AppState.revealSeedPhrase(walletId: String, walletName: String, password: String?): String {
     authenticate(
         DeviceAuthenticationAction.SECRET_MATERIAL,
-        AppLocalization.format("Authenticate to view seed phrase for %@", wallet.name),
+        AppLocalization.format("Authenticate to view seed phrase for %@", walletName),
     )?.let { throw DisplayedError(it) }
     val supplied = password?.ifEmpty { null }
     val service = bridge.service()
-    val walletId = wallet.id
     // A blocking call through the Keystore and the password check: off the
     // main thread, so the UI does not stall on it.
     val reveal = withContext(Dispatchers.IO) { service.revealSeedPhrase(walletId, supplied) }
@@ -52,6 +59,18 @@ suspend fun AppState.exportWalletKey(wallet: WalletState, kind: WalletKeyKind, p
     )?.let { throw DisplayedError(it) }
     return bridge.ready().exportWalletKey(wallet.id, kind, password)
 }
+
+/** The key a wallet of a store core cannot read was imported from, after device authentication. */
+suspend fun AppState.exportWalletKey(wallet: UnreadableWallet, password: String?): WalletKeyExport {
+    authenticate(
+        DeviceAuthenticationAction.SECRET_MATERIAL,
+        AppLocalization.format("Authenticate to export a key of %@", wallet.displayName),
+    )?.let { throw DisplayedError(it) }
+    return bridge.exportUnreadableWalletKey(wallet.id, password)
+}
+
+/** The wallet's name, or that the store no longer says it. */
+internal val UnreadableWallet.displayName: String get() = name ?: AppLocalization.string("Unknown")
 
 /**
  * The wallet's derivation path, named by its profile and account when core

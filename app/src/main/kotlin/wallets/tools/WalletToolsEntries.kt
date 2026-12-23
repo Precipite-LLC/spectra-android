@@ -33,6 +33,9 @@ fun EntryProviderScope<Route>.walletToolsEntries() {
             MultisigSessionView(route.account, route.session)
         }
     }
+    entry<SafeExecutionRoute> { route ->
+        WithWallet(route.walletId, AppLocalization.string("Execute Transaction")) { SafeExecutionView(it, route) }
+    }
     entry<MwebTransactionRoute> { route ->
         WithWallet(route.walletId, WalletAction.MWEB_FUNDS.title) { MwebTransactionView(it, route.flow) }
     }
