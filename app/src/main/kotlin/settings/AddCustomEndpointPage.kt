@@ -26,7 +26,6 @@ import uniffi.spectra_core.Chain
 import uniffi.spectra_core.EndpointCapability
 import uniffi.spectra_core.EndpointDirectoryEntry
 import uniffi.spectra_core.StateCommand
-import uniffi.spectra_core.StateEvent
 import uniffi.spectra_core.endpointApiOptions
 import uniffi.spectra_core.endpointCapabilityId
 
@@ -78,12 +77,8 @@ internal fun AddCustomEndpointPage(route: Route, editing: EndpointDirectoryEntry
                 } else {
                     AppSettingUpdate.AddCustomEndpoint(capabilities.toList(), network, selected, url)
                 }
-                val transition = app.stateCommands.apply(StateCommand.SetAppSetting(update))
-                if (transition.events.any { it is StateEvent.AppSettingRejected }) {
-                    errorMessage = AppLocalization.string("endpoints.invalidEndpointMessage")
-                } else {
-                    navigator.dismiss(route)
-                }
+                app.stateCommands.apply(StateCommand.SetAppSetting(update))
+                navigator.dismiss(route)
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (error: Exception) {

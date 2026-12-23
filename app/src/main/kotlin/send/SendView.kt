@@ -139,6 +139,14 @@ internal fun SendScreen() {
         }
     }
 
+    fun startDiscard() {
+        val request = session.id
+        app.scope.launch {
+            if (!session.isCurrent(request)) return@launch
+            app.discardPreparedSend()
+        }
+    }
+
     fun handlePrimaryAction() {
         when (currentStep) {
             SendFlowStep.FROM -> go(SendFlowStep.RECIPIENT)
@@ -245,6 +253,7 @@ internal fun SendScreen() {
                                 DisposableEffect(Unit) { onDispose { walletPassword.clearText() } }
                                 SpectraDetailCard { WalletPasswordField(walletPassword) }
                             }
+                            DiscardSendButton(progress, isBusy = isSendBusy, onDiscard = ::startDiscard)
                         } else {
                             SendConfirmationStep()
                         }

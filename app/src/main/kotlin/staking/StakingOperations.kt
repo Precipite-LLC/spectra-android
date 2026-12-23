@@ -28,6 +28,7 @@ internal class StakingOperations(
     val progress: suspend (SendArtifact) -> SendProgress,
     val recheck: suspend (id: String, password: String?) -> SendArtifact,
     val repair: suspend (id: String, password: String?) -> SendArtifact,
+    val discard: suspend (id: String) -> Unit,
 ) {
     companion object {
         fun live(bridge: WalletServiceBridge): StakingOperations = StakingOperations(
@@ -46,6 +47,7 @@ internal class StakingOperations(
             progress = { bridge.ready().sendProgress(it.id) },
             recheck = { id, password -> bridge.ready().recheckStaking(id, password) },
             repair = { id, password -> bridge.ready().repairStaking(id, password) },
+            discard = { bridge.ready().discardSend(it) },
         )
     }
 }

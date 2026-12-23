@@ -42,6 +42,7 @@ import com.precipite.spectra.models.coinSymbol
 import com.precipite.spectra.models.localizedFailureReason
 import com.precipite.spectra.models.requiresPassword
 import com.precipite.spectra.send.BroadcastNodePicker
+import com.precipite.spectra.send.DiscardSendButton
 import com.precipite.spectra.send.SendStatusLabel
 import com.precipite.spectra.send.SubmissionResults
 import com.precipite.spectra.send.TransactionHashRow
@@ -59,8 +60,8 @@ import uniffi.spectra_core.displayAddress
 
 /**
  * Signing and submission are explicit steps over one immutable core review;
- * which of them, and whether a check or a repair is offered, is core's
- * `SendProgress`. Signing and broadcasting each ask for confirmation first:
+ * which of them, and whether a check, a repair or a discard is offered, is
+ * core's `SendProgress`. Signing and broadcasting each ask for confirmation first:
  * [onSign] and [onBroadcast] open the page's dialogs.
  */
 @Composable
@@ -133,6 +134,7 @@ internal fun ColumnScope.StakingTransactionView(
         enabled = !staking.isBusy,
         modifier = Modifier.fillMaxWidth(),
     ) { Text(AppLocalization.string("staking.close_review")) }
+    DiscardSendButton(progress, isBusy = staking.isBusy) { staking.begin(StakingState.Operation.Discard) }
 }
 
 @Composable

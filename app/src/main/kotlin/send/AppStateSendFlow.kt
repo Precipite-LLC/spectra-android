@@ -207,6 +207,14 @@ suspend fun AppState.broadcastPreparedSend() {
 }
 
 /**
+ * Delete the staged send, close the composer as a finished send does, and
+ * read the list that offered it again.
+ */
+suspend fun AppState.discardPreparedSend() {
+    if (sendFlow.discard(leave = { cancelSend() })) sendFlow.loadSavedArtifacts()
+}
+
+/**
  * Application completion is independent of the originating form's lifetime.
  * An accepted send shows an ongoing notification until core reports its
  * outcome; both need the permission asked for here.

@@ -50,6 +50,7 @@ internal class StakingState(
         data class Resume(val savedId: String) : Operation
         data object Recheck : Operation
         data object Repair : Operation
+        data object Discard : Operation
     }
 
     class Request(val operation: Operation) {
@@ -381,6 +382,9 @@ internal class StakingState(
                         loadEndpoints = { operations.endpoints(it) },
                     )
                 }
+                // The page reads its saved transactions again for the session
+                // this leaves it with.
+                Operation.Discard -> session.discard(delete = { operations.discard(it) }, leave = { startStake() })
             }
         } catch (cancelled: CancellationException) {
             throw cancelled

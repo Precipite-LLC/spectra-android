@@ -91,7 +91,7 @@ internal fun TorSettingsPage() {
         if (!settings.torUseCustomProxy) {
             FormSection(title = AppLocalization.string("About")) {
                 row { FormValueRow(AppLocalization.string("Tor client"), AppLocalization.string("tor.client.arti")) }
-                row { FormValueRow(AppLocalization.string("Stream isolation"), AppLocalization.string("Per connection")) }
+                row { FormValueRow(AppLocalization.string("Stream isolation"), AppLocalization.string("Per destination")) }
                 row { FormValueRow(AppLocalization.string("Onion routing hops"), "3") }
             }
         }

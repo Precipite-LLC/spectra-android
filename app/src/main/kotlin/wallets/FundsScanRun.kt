@@ -89,7 +89,7 @@ class FundsScanRun {
     /** A cancelled run writes nothing: [cancel] has already reset the state, and a new run may own it. */
     private suspend fun CoroutineScope.perform(request: FundsFinderRequest, chain: Chain?, bridge: WalletServiceBridge) {
         try {
-            begin(request, chain, bridge.service()).use { scan ->
+            begin(request, chain, bridge.ready()).use { scan ->
                 while (isActive) {
                     val batch = scan.nextBatch()
                     if (!isActive) return

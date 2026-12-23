@@ -81,7 +81,7 @@ internal fun UsedAccountsPage(route: UsedAccountsRoute) {
         val chain = draft.chain ?: return@LaunchedEffect
         if (endpoints != null) return@LaunchedEffect
         try {
-            FundsScanRun.begin(request(), chain, app.bridge.service()).use { begun ->
+            FundsScanRun.begin(request(), chain, app.bridge.ready()).use { begun ->
                 candidateCount = begun.candidates().size
                 endpoints = begun.endpoints()
             }

@@ -1,5 +1,42 @@
 # Changelog
 
+## Beta 298: Discard unsent sends; warn of high fees; name every recipient
+
+- **A send that was never submitted can be discarded** (`SendDiscard.kt`,
+  `SendView.kt`, `SendSession.kt`)
+  - Discard, below the review of a built or signed send, asks first, deletes
+    it through core's `discardSend`, closes the composer and reads the resume
+    list again (before: a signed send nobody broadcast kept its coins or nonce
+    reserved).
+  - The question about a signed send says that a copy kept elsewhere can still
+    be sent.
+  - No signature or submission starts while a discard runs, and no discard
+    while one of those does.
+- **A saved staking transaction can be discarded the same way**
+  (`StakingTransactionView.kt`, `StakingState.kt`); it returns to the staking
+  form.
+- **A review words core's warning of a high network fee**
+  (`DisplayFormatting.kt`), the fee and the amount each with its value.
+- **The signing confirmation names every further recipient with its amount**
+  (`SendStageComponents.kt`; before: the first recipient alone).
+- **A refused custom endpoint says why** (`AddCustomEndpointPage.kt`), in
+  core's words (before: one sentence for every reason).
+- **A scan for funds or used accounts waits for the store to open**
+  (`FundsScanRun.kt`, `UsedAccountsPage.kt`), which says whether to use Tor
+  (before: it could start first).
+- **The Tor page says streams are isolated per destination**
+  (`TorSettingsPage.kt`; before: per connection), as core now isolates them.
+- **The multisig pages' discard button and question are shared with sends**
+  (`DiscardButton`, `DiscardDialog`, moved to `SendDiscard.kt`).
+- **The string tables are synced from spectra-core** (`assets/strings/`):
+  18 sentences added, two removed.
+- Tests: 5 new
+  - send session 5: a submitted send deleted; a discard beside a submission; a
+    composer closed under another send; a refusal left unsaid.
+- Total: 17 .kt files changed (2 new), +309 −52 lines; resource files:
+  `assets/strings/` (3 changed); core package rebuilt; `make lint` and
+  `make test` passing.
+
 ## Beta 297: Show multisig token amounts, allowances and warnings
 
 - **A multisig session shows its tokens' amounts, its allowances and core's

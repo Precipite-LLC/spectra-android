@@ -678,9 +678,9 @@ class SendFlowState(private val bridge: WalletServiceBridge, private val scope: 
         )
     }
 
-    // Building, signing and broadcasting the staged send. Core does each step
-    // and keeps the artifact; `session` adopts its answers for the composer
-    // that asked.
+    // Building, signing, broadcasting and discarding the staged send. Core
+    // does each step and keeps the artifact; `session` adopts its answers for
+    // the composer that asked.
 
     suspend fun build() {
         if (session.artifact != null || session.isBusy) return
@@ -721,6 +721,10 @@ class SendFlowState(private val bridge: WalletServiceBridge, private val scope: 
      */
     suspend fun broadcast(): SendArtifact? =
         session.broadcast { id, endpoints -> bridge.ready().broadcastSend(id, endpoints) }
+
+    /** Whether core deleted the staged send; [leave] closes the composer it was on. */
+    suspend fun discard(leave: () -> Unit): Boolean =
+        session.discard(delete = { bridge.ready().discardSend(it) }, leave = leave)
 
     suspend fun loadSavedArtifacts() {
         val request = session.id

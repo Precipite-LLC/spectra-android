@@ -19,18 +19,14 @@ import androidx.compose.material.icons.outlined.ArrowDropDown
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.WarningAmber
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -73,6 +69,8 @@ import com.precipite.spectra.models.coinSymbol
 import com.precipite.spectra.models.localizedText
 import com.precipite.spectra.models.requiresPassword
 import com.precipite.spectra.models.userErrorMessage
+import com.precipite.spectra.send.DiscardButton
+import com.precipite.spectra.send.DiscardDialog
 import com.precipite.spectra.send.SendPaymentMemoField
 import com.precipite.spectra.wallets.title
 import kotlinx.coroutines.CancellationException
@@ -361,7 +359,7 @@ private fun MultisigProblemRow(
         DiscardButton(enabled = !isWorking) { isConfirmingDiscard = true }
     }
     if (isConfirmingDiscard) {
-        DiscardDialog(onDismiss = { isConfirmingDiscard = false }, onDiscard = onDiscard)
+        MultisigDiscardDialog(onDismiss = { isConfirmingDiscard = false }, onDiscard = onDiscard)
     }
 }
 
@@ -377,34 +375,13 @@ private fun MultisigNotice(text: String) {
     )
 }
 
-@Composable
-private fun DiscardButton(enabled: Boolean, onClick: () -> Unit) {
-    OutlinedButton(
-        onClick = onClick,
-        enabled = enabled,
-        modifier = Modifier.fillMaxWidth(),
-        colors = ButtonDefaults.outlinedButtonColors(contentColor = MaterialTheme.colorScheme.error),
-    ) { Text(AppLocalization.string("Discard")) }
-}
-
 /** Asks before a session is discarded. */
 @Composable
-private fun DiscardDialog(onDismiss: () -> Unit, onDiscard: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(AppLocalization.string("Discard Transaction")) },
-        text = {
-            Text(AppLocalization.string("This transaction and the signatures it has collected will be deleted from this device."))
-        },
-        confirmButton = {
-            TextButton(onClick = {
-                onDismiss()
-                onDiscard()
-            }) { Text(AppLocalization.string("Discard"), color = MaterialTheme.colorScheme.error) }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text(AppLocalization.string("Cancel")) }
-        },
+private fun MultisigDiscardDialog(onDismiss: () -> Unit, onDiscard: () -> Unit) {
+    DiscardDialog(
+        message = AppLocalization.string("This transaction and the signatures it has collected will be deleted from this device."),
+        onDismiss = onDismiss,
+        onDiscard = onDiscard,
     )
 }
 
@@ -658,7 +635,7 @@ internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSess
         error?.let { WalletToolErrorSection(it) }
     }
     if (isConfirmingDiscard) {
-        DiscardDialog(onDismiss = { isConfirmingDiscard = false }, onDiscard = { discard() })
+        MultisigDiscardDialog(onDismiss = { isConfirmingDiscard = false }, onDiscard = { discard() })
     }
 }
 

@@ -60,7 +60,7 @@ class WalletServiceBridge(
 
     /**
      * The service without waiting for the database: for synchronous calls
-     * that read the secret store (seed reveal, funds scan) or register the
+     * that read the secret store (seed reveal) or register the
      * store. Those calls block on the Keystore and on key derivation, so
      * callers run them off the main thread.
      */

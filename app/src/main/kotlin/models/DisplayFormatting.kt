@@ -85,8 +85,20 @@ val SendArtifact.reviewWarningMessages: List<String>
                 "A TEX address is paid in two transactions, through a one-time address of this wallet. If the second is never mined, %@ %@ waits there until it is shielded back.",
                 AmountPresentation.localizedDecimal(warning.amount), chainId.coinSymbol,
             )
+            is ReviewWarning.HighFee -> highFeeMessage(warning)
         }
     }
+
+/** The fee beside everything sent, each with what core valued it at, in the currency it valued them in. */
+private fun SendArtifact.highFeeMessage(warning: ReviewWarning.HighFee): String {
+    val amounts = AmountPresentation(assetPrecision = null, valuation = null, selectedFiatCurrency = warning.currency)
+    val sent = AmountPresentation.exactAmount(warning.amount, symbol)
+    return AppLocalization.format(
+        "The network fee of %@ is high for an amount of %@. Check both before signing.",
+        amounts.compactNetworkFee(warning.fee, warning.feeValue, chainId),
+        amounts.formattedFiatIfAvailable(warning.amountValue)?.let { "$sent (~$it)" } ?: sent,
+    )
+}
 
 /** Localized warning and note for a destination verdict. */
 fun chainRiskProbeMessages(chainName: String, symbol: String, activity: SendDestinationActivity): Pair<String?, String?> =

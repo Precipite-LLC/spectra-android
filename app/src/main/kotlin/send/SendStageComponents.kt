@@ -161,9 +161,14 @@ fun sendSigningConfirmationMessage(artifact: SendArtifact, amounts: AmountPresen
     artifact.review.networkFee?.let { fee ->
         lines += AppLocalization.format("Network Fee: %@", amounts.reviewedNetworkFee(fee, artifact.chainId))
     }
+    lines += listOf(AppLocalization.string("Recipient"), artifact.recipient)
+    if (artifact.additionalPayments.isNotEmpty()) {
+        lines += AppLocalization.string("Further Recipients")
+        lines += artifact.additionalPayments.map {
+            "${AmountPresentation.exactAmount(it.amount, artifact.symbol)} · ${it.address}"
+        }
+    }
     lines += listOf(
-        AppLocalization.string("Recipient"),
-        artifact.recipient,
         "",
         AppLocalization.string("Signing authorizes this transaction. You will choose nodes and broadcast it separately."),
     )

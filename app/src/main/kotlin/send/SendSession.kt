@@ -25,7 +25,8 @@ import java.util.UUID
  * is still the current one: a reset in between — the composer closed, the
  * form changed, Back from the built transaction — means its answer is not
  * adopted, and a signature asked for before the reset is never made. A
- * build, signature or broadcast core has started runs to its end even so.
+ * build, signature, broadcast or discard core has started runs to its end
+ * even so.
  *
  * The send composer, the staking page and every wallet tool that builds a
  * transaction stage it through one of these.
@@ -33,7 +34,7 @@ import java.util.UUID
 class SendSession(private val readProgress: suspend (SendArtifact) -> SendProgress) {
     constructor(bridge: WalletServiceBridge) : this({ bridge.ready().sendProgress(it.id) })
 
-    enum class Operation { BUILD, RESUME, SIGN, BROADCAST }
+    enum class Operation { BUILD, RESUME, SIGN, BROADCAST, DISCARD }
 
     var id: UUID by mutableStateOf(UUID.randomUUID())
         private set
@@ -176,6 +177,33 @@ class SendSession(private val readProgress: suspend (SendArtifact) -> SendProgre
                 if (isCurrent(request)) error = userErrorMessage(failure)
             }
             return result
+        } finally {
+            finish(request)
+        }
+    }
+
+    /**
+     * Delete the staged transaction, which was never submitted. Once core
+     * has, this session is reset and [leave] takes the page off it, unless
+     * another has taken its place since. Returns whether core deleted it,
+     * which holds for the application even after this session's form closes.
+     */
+    suspend fun discard(delete: suspend (id: String) -> Unit, leave: () -> Unit): Boolean {
+        val progress = progress ?: return false
+        if (operation != null || !progress.canDiscard) return false
+        val request = id
+        operation = Operation.DISCARD
+        try {
+            runToCompletion { delete(progress.artifact.id) }
+            if (id == request) {
+                reset()
+                leave()
+            }
+            return true
+        } catch (failure: Exception) {
+            failure.rethrowIfCancellation()
+            if (isCurrent(request)) error = userErrorMessage(failure)
+            return false
         } finally {
             finish(request)
         }
