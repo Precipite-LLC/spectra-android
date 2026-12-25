@@ -12,6 +12,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import com.precipite.spectra.app.LocalAppState
 import com.precipite.spectra.app.LocalNavigator
 import com.precipite.spectra.app.Route
@@ -36,10 +37,10 @@ internal data class RevokeApprovalRoute(val walletId: String, val approval: Toke
 
 /**
  * The approvals an EVM wallet has granted — ERC-20 allowances, those kept in
- * Permit2, and operators of its NFT collections — as core reads them from
- * its indexer and confirms live, and revoking one: core builds the call that
- * ends it as a send, and its page signs and broadcasts it through the same
- * stages.
+ * Permit2, approvals of a single NFT, and operators of its NFT collections —
+ * as core reads them from its indexer and confirms live, and revoking one:
+ * core builds the call that ends it as a send, and its page signs and
+ * broadcasts it through the same stages.
  */
 @Composable
 internal fun WalletApprovalsView(wallet: WalletState) {
@@ -78,11 +79,15 @@ private fun ApprovalRow(wallet: WalletState, approval: TokenApproval, revoke: ()
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             )
             Text(
-                when {
-                    approval.kind == ApprovalKind.OPERATOR -> AppLocalization.string("Every NFT of the collection")
-                    approval.unlimited -> AppLocalization.string("Unlimited")
-                    else -> approval.allowance ?: "—"
+                when (val kind = approval.kind) {
+                    is ApprovalKind.Operator -> AppLocalization.string("Every NFT of the collection")
+                    is ApprovalKind.Nft -> AppLocalization.format("NFT %@", kind.tokenId)
+                    is ApprovalKind.Allowance, is ApprovalKind.Permit2 ->
+                        if (approval.unlimited) AppLocalization.string("Unlimited") else approval.allowance ?: "—"
                 },
+                modifier = Modifier.weight(1f, fill = false),
+                maxLines = 1,
+                overflow = TextOverflow.MiddleEllipsis,
                 style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                 color = if (approval.unlimited) SpectraColors.semantic.warning else MaterialTheme.colorScheme.onSurface,
             )
@@ -92,7 +97,7 @@ private fun ApprovalRow(wallet: WalletState, approval: TokenApproval, revoke: ()
             Text(AppLocalization.string("Spender"), style = MaterialTheme.typography.bodySmall, color = secondaryText)
             IdentifierText(approval.spender, modifier = Modifier.weight(1f))
         }
-        if (approval.kind == ApprovalKind.PERMIT2) {
+        if (approval.kind is ApprovalKind.Permit2) {
             Text(AppLocalization.string("Kept in Permit2"), style = MaterialTheme.typography.bodySmall, color = secondaryText)
         }
         approval.expiresAt?.let {
@@ -117,7 +122,7 @@ internal fun RevokeApprovalView(wallet: WalletState, approval: TokenApproval) {
         title = AppLocalization.string("Revoke Approval"),
         authenticationReason = AppLocalization.format("Authenticate to revoke an approval from %@", wallet.name),
         submittedText = AppLocalization.string(
-            if (approval.kind == ApprovalKind.ALLOWANCE) {
+            if (approval.kind is ApprovalKind.Allowance) {
                 "Submitted. The allowance is zero once it confirms."
             } else {
                 "Submitted. The approval ends once it confirms."
@@ -130,11 +135,13 @@ internal fun RevokeApprovalView(wallet: WalletState, approval: TokenApproval) {
         ToolSection(
             footer = AppLocalization.string(
                 when (approval.kind) {
-                    ApprovalKind.ALLOWANCE ->
+                    is ApprovalKind.Allowance ->
                         "This sets the allowance to zero. The spender can no longer move this token from the wallet."
-                    ApprovalKind.PERMIT2 ->
+                    is ApprovalKind.Permit2 ->
                         "This ends the approval. The spender can no longer move this token through Permit2."
-                    ApprovalKind.OPERATOR ->
+                    is ApprovalKind.Nft ->
+                        "This ends the approval. The spender can no longer move this NFT from the wallet."
+                    is ApprovalKind.Operator ->
                         "This ends the approval. The operator can no longer move this collection's NFTs from the wallet."
                 },
             ),

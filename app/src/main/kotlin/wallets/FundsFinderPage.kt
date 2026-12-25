@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Cancel
 import androidx.compose.material.icons.outlined.CheckCircle
@@ -29,6 +30,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -47,8 +49,10 @@ import com.precipite.spectra.components.SpectraBottomActionBar
 import com.precipite.spectra.components.SpectraCard
 import com.precipite.spectra.components.SpectraColors
 import com.precipite.spectra.components.SpectraDetailCard
+import com.precipite.spectra.components.SpectraDisclosure
 import com.precipite.spectra.components.SpectraDivider
 import com.precipite.spectra.components.SpectraEmptyStateCard
+import com.precipite.spectra.components.SpectraErrorText
 import com.precipite.spectra.components.SpectraGap
 import com.precipite.spectra.components.SpectraHintText
 import com.precipite.spectra.components.SpectraLabel
@@ -63,6 +67,8 @@ import com.precipite.spectra.models.AppLocalization
 import com.precipite.spectra.models.chainName
 import com.precipite.spectra.models.displayName
 import com.precipite.spectra.models.profileTitle
+import com.precipite.spectra.models.userErrorMessage
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 import uniffi.spectra_core.FundsFinderCandidate
 import uniffi.spectra_core.FundsFinderRequest
@@ -88,7 +94,18 @@ internal class FundsFinderState {
     var hasStarted by mutableStateOf(false)
     val run = FundsScanRun()
 
-    val canStart: Boolean get() = seedEntry.verdict.isValid && !run.isRunning
+    /**
+     * Where the scan would send its addresses, named before it can start;
+     * `null` until a valid phrase is in and core has derived them.
+     */
+    var destinations by mutableStateOf<FundsScanDestinations?>(null)
+
+    /** Why the addresses could not be derived. */
+    var preparationError by mutableStateOf<String?>(null)
+
+    val request: FundsFinderRequest
+        get() = FundsFinderRequest(seedPhrase = seedEntry.phrase, passphrase = passphrase.ifEmpty { null })
+    val canStart: Boolean get() = seedEntry.verdict.isValid && destinations != null && !run.isRunning
     val hits: List<FundsFinderHit> get() = run.used.map(::FundsFinderHit)
 }
 
@@ -126,15 +143,7 @@ internal fun FundsFinderPage(route: FundsFinderRoute) {
                         onClick = {
                             if (!state.canStart) return@Button
                             state.hasStarted = true
-                            run.start(
-                                FundsFinderRequest(
-                                    seedPhrase = state.seedEntry.phrase,
-                                    passphrase = state.passphrase.ifEmpty { null },
-                                ),
-                                chain = null,
-                                bridge = app.bridge,
-                                scope = app.scope,
-                            )
+                            run.start(state.request, chain = null, bridge = app.bridge, scope = app.scope)
                         },
                         enabled = state.canStart,
                         modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
@@ -188,6 +197,22 @@ internal fun FundsFinderPage(route: FundsFinderRoute) {
 
 @Composable
 private fun InputSection(state: FundsFinderState) {
+    val app = LocalAppState.current
+    // Derives the addresses of a valid phrase and names whom the scan would
+    // ask; nothing is sent. Every phrase is scanned on the same networks, at
+    // as many addresses.
+    LaunchedEffect(state.seedEntry.verdict.isValid) {
+        state.destinations = null
+        state.preparationError = null
+        if (!state.seedEntry.verdict.isValid) return@LaunchedEffect
+        try {
+            state.destinations = FundsScanRun.destinations(state.request, chain = null, service = app.bridge.ready())
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            state.preparationError = userErrorMessage(failure)
+        }
+    }
     SpectraCard {
         Row(
             modifier = Modifier.padding(SpectraLayout.cardPadding),
@@ -234,6 +259,58 @@ private fun InputSection(state: FundsFinderState) {
         ) {
             Icon(Icons.Outlined.Shield, contentDescription = null, tint = SpectraColors.semantic.success, modifier = Modifier.size(18.dp))
             Text(AppLocalization.string("fundsFinder.privacy"), style = MaterialTheme.typography.bodySmall, color = secondaryText)
+        }
+        state.destinations?.let { DestinationsDisclosure(it) }
+        state.preparationError?.let { error ->
+            Column(Modifier.padding(start = SpectraLayout.Space.m, end = SpectraLayout.Space.m, bottom = SpectraLayout.Space.m)) {
+                SpectraErrorText(error)
+            }
+        }
+    }
+}
+
+/** Folded by default: a scan of every network may ask hundreds of endpoints. */
+@Composable
+private fun DestinationsDisclosure(destinations: FundsScanDestinations) {
+    SpectraDivider()
+    val title = AppLocalization.string("Endpoints")
+    SpectraDisclosure(
+        title = title,
+        modifier = Modifier.padding(horizontal = SpectraLayout.Space.m, vertical = SpectraLayout.Space.xs),
+        label = {
+            Text(title, style = MaterialTheme.typography.titleSmall, modifier = Modifier.weight(1f))
+            Text(destinations.endpoints.size.toString(), style = MaterialTheme.typography.bodyMedium, color = secondaryText)
+        },
+    ) {
+        Column(
+            modifier = Modifier.padding(bottom = SpectraLayout.Space.s),
+            verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.m),
+        ) {
+            // Over the list, which is too long to read to its end.
+            SpectraHintText(AppLocalization.string("Nothing is sent until you scan."))
+            SpectraHintText(
+                AppLocalization.formatCount(
+                    "Spectra will send %lld addresses to:",
+                    destinations.addressCount.toLong(),
+                    destinations.addressCount.toLong(),
+                ),
+            )
+            destinations.byChain.forEach { (chain, endpoints) ->
+                Column(verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.xxs)) {
+                    Text(chain.displayName, style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold))
+                    SelectionContainer {
+                        Column {
+                            endpoints.forEach { endpoint ->
+                                Text(
+                                    endpoint,
+                                    style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+                                    color = secondaryText,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
         }
     }
 }

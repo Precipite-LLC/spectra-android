@@ -157,7 +157,7 @@ private fun ConnectionModeSection() {
         title = AppLocalization.string("Connection Mode"),
         footer = AppLocalization.string(
             if (settings.torUseCustomProxy) {
-                "Points all traffic at your own SOCKS5 proxy (e.g. Orbot on port 9150). Arti is not started."
+                "Points all traffic at your own SOCKS5 proxy (e.g. Orbot on port 9050). Arti is not started."
             } else {
                 "Uses the built-in Arti Tor client. No external app required."
             },
@@ -182,7 +182,7 @@ private fun ConnectionModeSection() {
                         onValueChange = { editingProxyAddress = it },
                         modifier = Modifier.fillMaxWidth(),
                         label = { Text(AppLocalization.string("SOCKS5 Address")) },
-                        placeholder = { Text("socks5://127.0.0.1:9150", color = secondaryText) },
+                        placeholder = { Text("socks5://127.0.0.1:9050", color = secondaryText) },
                         singleLine = true,
                         keyboardOptions = KeyboardOptions(
                             capitalization = KeyboardCapitalization.None,

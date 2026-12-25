@@ -16,11 +16,21 @@ import kotlinx.coroutines.withContext
 import uniffi.spectra_core.Chain
 import uniffi.spectra_core.FundsFinderRequest
 import uniffi.spectra_core.FundsScan
+import uniffi.spectra_core.FundsScanEndpoint
 import uniffi.spectra_core.FundsScanRead
 import uniffi.spectra_core.WalletService
 
 /** Why one network's addresses could not be read. */
 data class UnreadChain(val chain: Chain, val reason: String)
+
+/**
+ * Whom a scan would ask, named before it runs: how many addresses it would
+ * send, and the endpoints it may send them to.
+ */
+data class FundsScanDestinations(val addressCount: Int, val endpoints: List<FundsScanEndpoint>) {
+    /** The endpoints by network, in the order core names the networks. */
+    val byChain: Map<Chain, List<String>> get() = endpoints.groupBy({ it.chainId }, { it.endpoint })
+}
 
 /**
  * One run of core's funds scan: Funds Finder's, across every network a phrase
@@ -116,5 +126,11 @@ class FundsScanRun {
          */
         suspend fun begin(request: FundsFinderRequest, chain: Chain?, service: WalletService): FundsScan =
             withContext(Dispatchers.IO) { service.beginFundsScan(request, chain) }
+
+        /** Whom a scan of [request] would ask. Contacts nothing. */
+        suspend fun destinations(request: FundsFinderRequest, chain: Chain?, service: WalletService): FundsScanDestinations =
+            begin(request, chain, service).use { begun ->
+                FundsScanDestinations(addressCount = begun.candidates().size, endpoints = begun.endpoints())
+            }
     }
 }

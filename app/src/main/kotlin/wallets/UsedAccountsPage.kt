@@ -40,7 +40,6 @@ import com.precipite.spectra.models.AppLocalization
 import com.precipite.spectra.models.profileTitle
 import com.precipite.spectra.models.userErrorMessage
 import uniffi.spectra_core.FundsFinderRequest
-import uniffi.spectra_core.FundsScanEndpoint
 import uniffi.spectra_core.FundsScanRead
 
 /**
@@ -63,8 +62,7 @@ internal fun UsedAccountsPage(route: UsedAccountsRoute) {
     }
     val draft = session.draft
     /** Where the scan would send its addresses, named before it runs; `null` until core has derived them. */
-    var endpoints by remember { mutableStateOf<List<FundsScanEndpoint>?>(null) }
-    var candidateCount by remember { mutableStateOf(0) }
+    var destinations by remember { mutableStateOf<FundsScanDestinations?>(null) }
     /** Why the candidates could not be derived. */
     var preparationError by remember { mutableStateOf<String?>(null) }
     val run = remember { FundsScanRun() }
@@ -79,12 +77,9 @@ internal fun UsedAccountsPage(route: UsedAccountsRoute) {
     // Derive the candidates and name the endpoints; nothing is sent.
     LaunchedEffect(Unit) {
         val chain = draft.chain ?: return@LaunchedEffect
-        if (endpoints != null) return@LaunchedEffect
+        if (destinations != null) return@LaunchedEffect
         try {
-            FundsScanRun.begin(request(), chain, app.bridge.ready()).use { begun ->
-                candidateCount = begun.candidates().size
-                endpoints = begun.endpoints()
-            }
+            destinations = FundsScanRun.destinations(request(), chain, app.bridge.ready())
         } catch (cancelled: kotlinx.coroutines.CancellationException) {
             throw cancelled
         } catch (error: Exception) {
@@ -98,19 +93,19 @@ internal fun UsedAccountsPage(route: UsedAccountsRoute) {
         actions = { TextButton(onClick = { navigator.pop() }) { Text(AppLocalization.string("Done")) } },
     ) {
         (preparationError ?: run.error)?.let { SpectraDetailCard { SpectraErrorText(it) } }
-        endpoints?.let { list ->
+        destinations?.let { asked ->
             Text(
-                AppLocalization.formatCount("Spectra will send %lld addresses to:", candidateCount.toLong(), candidateCount.toLong()),
+                AppLocalization.formatCount("Spectra will send %lld addresses to:", asked.addressCount.toLong(), asked.addressCount.toLong()),
                 style = MaterialTheme.typography.titleSmall,
                 color = secondaryText,
             )
             SpectraDetailCard {
-                list.forEach { endpoint ->
+                asked.endpoints.forEach { endpoint ->
                     SelectionContainer {
                         Text(endpoint.endpoint, style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace))
                     }
                 }
-                if (list.isEmpty()) {
+                if (asked.endpoints.isEmpty()) {
                     SpectraHintText(AppLocalization.string("No endpoint is configured for this network."))
                 }
                 Button(
@@ -118,7 +113,7 @@ internal fun UsedAccountsPage(route: UsedAccountsRoute) {
                         val chain = draft.chain ?: return@Button
                         run.start(request(), chain, app.bridge, app.scope)
                     },
-                    enabled = !run.isRunning && list.isNotEmpty(),
+                    enabled = !run.isRunning && asked.endpoints.isNotEmpty(),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     if (run.isRunning) {

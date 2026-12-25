@@ -71,7 +71,8 @@ val MultisigSession.warningMessages: List<String>
 /**
  * [warnings] of a transaction on [chain], worded. [symbol] is the asset a
  * send moves, which the token's own fee is in; the network fee's warning
- * names its asset itself, and a multisig session carries only that one.
+ * names its asset itself, and a multisig session carries only that one and
+ * the one of other networks.
  */
 private fun reviewWarningMessages(warnings: List<ReviewWarning>, chain: Chain, symbol: String): List<String> =
     warnings.map { warning ->
@@ -109,8 +110,12 @@ private fun reviewWarningMessages(warnings: List<ReviewWarning>, chain: Chain, s
                 AmountPresentation.localizedDecimal(warning.burn), chain.coinSymbol,
             )
             is ReviewWarning.Replayable -> AppLocalization.format(
-                "Every coin this send spends is from before the split from %@. Anyone can repeat this transaction there, and it pays the recipient the coins your keys still hold on that network.",
+                "Every coin this send spends may be from before the split from %@. If so, anyone can repeat this transaction there, and it pays the recipient the coins your keys still hold on that network.",
                 formattedAndList(warning.networks.map { it.displayName }),
+            )
+            is ReviewWarning.CancelledMayLand -> AppLocalization.format(
+                "The send this cancels can still be mined in its place until this one is %@ blocks deep. Paying the same again before then can pay twice.",
+                warning.blocks.toString(),
             )
             is ReviewWarning.HighFee -> highFeeMessage(warning, chain)
         }
