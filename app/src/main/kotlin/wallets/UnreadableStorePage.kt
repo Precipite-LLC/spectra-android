@@ -37,11 +37,9 @@ import com.precipite.spectra.app.DeviceBiometry
 import com.precipite.spectra.app.StoreStatus
 import com.precipite.spectra.app.discardUnreadableStore
 import com.precipite.spectra.components.SecureWindow
-import com.precipite.spectra.components.SpectraColors
 import com.precipite.spectra.components.SpectraDetailCard
 import com.precipite.spectra.components.SpectraErrorText
 import com.precipite.spectra.components.SpectraHintText
-import com.precipite.spectra.components.SpectraLabel
 import com.precipite.spectra.components.SpectraLayout
 import com.precipite.spectra.components.SpectraNoticeCard
 import com.precipite.spectra.components.SpectraPage
@@ -62,13 +60,14 @@ import com.precipite.spectra.wallets.tools.WalletToolLoadingSection
 import kotlinx.coroutines.launch
 import uniffi.spectra_core.UnreadableStore
 import uniffi.spectra_core.UnreadableWallet
+import uniffi.spectra_core.WalletAction
 import uniffi.spectra_core.WalletKeyExport
 
 /** One revealed secret and the wallet it is of, held together so a sheet never names another. */
 private sealed interface UnreadableSecret {
     val wallet: UnreadableWallet
 
-    class Phrase(override val wallet: UnreadableWallet, val phrase: String) : UnreadableSecret
+    class Recovery(override val wallet: UnreadableWallet, val revealed: RevealedRecovery) : UnreadableSecret
     class Key(override val wallet: UnreadableWallet, val export: WalletKeyExport) : UnreadableSecret
 }
 
@@ -140,7 +139,7 @@ internal fun UnreadableStorePage(app: AppState) {
     suspend fun load() = listing.load { app.bridge.unreadableStore() }
     LaunchedEffect(Unit) { load() }
 
-    fun show(wallet: UnreadableWallet, password: TextFieldState) {
+    fun show(secret: RecoverySecret, wallet: UnreadableWallet, password: TextFieldState) {
         val typed = if (wallet.signing.requiresPassword) password.text.toString() else null
         askedWalletId = wallet.id
         scope.launch {
@@ -148,7 +147,7 @@ internal fun UnreadableStorePage(app: AppState) {
                 canPresent = { app.storeStatus == StoreStatus.UNREADABLE },
                 operation = {
                     if (wallet.signing.hasSeedPhrase) {
-                        UnreadableSecret.Phrase(wallet, app.revealSeedPhrase(wallet, typed))
+                        UnreadableSecret.Recovery(wallet, app.reveal(secret, wallet, typed))
                     } else {
                         UnreadableSecret.Key(wallet, app.exportWalletKey(wallet, typed))
                     }
@@ -194,7 +193,7 @@ internal fun UnreadableStorePage(app: AppState) {
                             wallet = wallet,
                             isEnabled = !reveal.isRevealing && !isDiscarding,
                             error = reveal.errorMessage?.takeIf { askedWalletId == wallet.id },
-                            onReveal = { show(wallet, it) },
+                            onReveal = { secret, password -> show(secret, wallet, password) },
                         )
                     }
                 }
@@ -238,7 +237,7 @@ internal fun UnreadableStorePage(app: AppState) {
             reveal.clearSecret()
         }
         when (shown) {
-            is UnreadableSecret.Phrase -> SeedPhraseSheet(shown.phrase, onDismiss = dismiss) {
+            is UnreadableSecret.Recovery -> RecoveryRevealSheet(shown.revealed, onDismiss = dismiss) {
                 SpectraDetailCard { UnreadableWalletFacts(shown.wallet) }
             }
             is UnreadableSecret.Key -> KeyExportSheet(shown.export, onDismiss = dismiss) {
@@ -277,7 +276,7 @@ private fun UnreadableWalletCard(
     wallet: UnreadableWallet,
     isEnabled: Boolean,
     error: String?,
-    onReveal: (TextFieldState) -> Unit,
+    onReveal: (RecoverySecret, TextFieldState) -> Unit,
 ) {
     // Typed for this wallet alone; never saved with the page.
     val password = remember(wallet.id) { TextFieldState() }
@@ -303,12 +302,23 @@ private fun UnreadableWalletCard(
                     )
                 }
             }
+            val canReveal = isEnabled && !(needsPassword && password.text.isBlank())
             FilledTonalButton(
-                onClick = { onReveal(password) },
-                enabled = isEnabled && !(needsPassword && password.text.isBlank()),
+                onClick = { onReveal(RecoverySecret.PHRASE, password) },
+                enabled = canReveal,
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Text(AppLocalization.string(if (wallet.signing.hasSeedPhrase) "Show Seed Phrase" else "Show Private Key"))
+            }
+            if (wallet.hasPassphrase) {
+                FilledTonalButton(
+                    onClick = { onReveal(RecoverySecret.PASSPHRASE, password) },
+                    enabled = canReveal,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(WalletAction.REVEAL_PASSPHRASE.title)
+                }
+                RecoveryWarning(RevealedRecovery.passphraseNote)
             }
         }
         error?.let { SpectraErrorText(it) }
@@ -316,9 +326,9 @@ private fun UnreadableWalletCard(
 }
 
 /**
- * What the store still says of [wallet], and what its phrase does not
- * restore by itself: beside the button that shows the secret, and beside the
- * secret, so both are written down together.
+ * What the store still says of [wallet], its path or that the path is lost:
+ * beside the buttons that show its secrets, and beside what they show, so
+ * both are written down together.
  */
 @Composable
 private fun UnreadableWalletFacts(wallet: UnreadableWallet) {
@@ -344,13 +354,7 @@ private fun UnreadableWalletFacts(wallet: UnreadableWallet) {
     if (path != null || wallet.hasLostPath) {
         SpectraValueRow(label = AppLocalization.string("Derivation Path"), value = path ?: unknown)
     }
-    if (!wallet.signing.hasSeedPhrase) return
-    if (wallet.hasPassphrase) {
-        WalletWarning(AppLocalization.string("content.unreadable.passphrase"))
-    }
-    if (wallet.hasLostPath) {
-        WalletWarning(AppLocalization.string("content.unreadable.pathLost"))
-    }
+    if (wallet.hasLostPath) RecoveryWarning(AppLocalization.string("content.unreadable.pathLost"))
 }
 
 /**
@@ -360,14 +364,3 @@ private fun UnreadableWalletFacts(wallet: UnreadableWallet) {
  */
 internal val UnreadableWallet.hasLostPath: Boolean
     get() = signing.hasSeedPhrase && derivationPath == null && chainId == null
-
-@Composable
-private fun WalletWarning(text: String) {
-    SpectraLabel(
-        text = text,
-        icon = Icons.Outlined.WarningAmber,
-        color = MaterialTheme.colorScheme.onSurface,
-        iconColor = SpectraColors.semantic.warning,
-        style = MaterialTheme.typography.bodyMedium,
-    )
-}

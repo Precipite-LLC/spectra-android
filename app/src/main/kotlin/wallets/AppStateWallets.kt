@@ -13,43 +13,66 @@ import com.precipite.spectra.models.isWatchOnly
 import com.precipite.spectra.models.title
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import uniffi.spectra_core.PassphraseReveal
+import uniffi.spectra_core.RevealRefusal
 import uniffi.spectra_core.SeedPhraseReveal
 import uniffi.spectra_core.UnreadableWallet
 import uniffi.spectra_core.WalletKeyExport
 import uniffi.spectra_core.WalletKeyKind
 import uniffi.spectra_core.WalletState
 
+/** Reveal [secret] of a wallet after device authentication. */
+suspend fun AppState.reveal(secret: RecoverySecret, wallet: WalletState, password: String?): RevealedRecovery =
+    reveal(secret, wallet.id, wallet.name, password)
+
+/** The same for a wallet of a store core cannot read: its secrets are sealed apart from it. */
+suspend fun AppState.reveal(secret: RecoverySecret, wallet: UnreadableWallet, password: String?): RevealedRecovery =
+    reveal(secret, wallet.id, wallet.displayName, password)
+
 /**
- * Reveal a wallet's seed phrase after device authentication. The password
- * goes to core as typed; core applies its password rule and says why a
- * phrase was not revealed.
+ * The password goes to core as typed; core applies its password rule and
+ * says why nothing was revealed.
  */
-suspend fun AppState.revealSeedPhrase(wallet: WalletState, password: String? = null): String =
-    revealSeedPhrase(wallet.id, wallet.name, password)
-
-/** The same for a wallet of a store core cannot read: the phrase is sealed apart from it. */
-suspend fun AppState.revealSeedPhrase(wallet: UnreadableWallet, password: String?): String =
-    revealSeedPhrase(wallet.id, wallet.displayName, password)
-
-private suspend fun AppState.revealSeedPhrase(walletId: String, walletName: String, password: String?): String {
-    authenticate(
-        DeviceAuthenticationAction.SECRET_MATERIAL,
-        AppLocalization.format("Authenticate to view seed phrase for %@", walletName),
-    )?.let { throw DisplayedError(it) }
+private suspend fun AppState.reveal(
+    secret: RecoverySecret,
+    walletId: String,
+    walletName: String,
+    password: String?,
+): RevealedRecovery {
+    val reason = when (secret) {
+        RecoverySecret.PHRASE -> AppLocalization.format("Authenticate to view seed phrase for %@", walletName)
+        RecoverySecret.PASSPHRASE -> AppLocalization.format("Authenticate to view the passphrase of %@", walletName)
+    }
+    authenticate(DeviceAuthenticationAction.SECRET_MATERIAL, reason)?.let { throw DisplayedError(it) }
     val supplied = password?.ifEmpty { null }
     val service = bridge.service()
     // A blocking call through the Keystore and the password check: off the
     // main thread, so the UI does not stall on it.
-    val reveal = withContext(Dispatchers.IO) { service.revealSeedPhrase(walletId, supplied) }
-    return when (reveal) {
-        is SeedPhraseReveal.Phrase -> reveal.phrase
-        SeedPhraseReveal.NotStored -> throw DisplayedError(AppLocalization.string("No seed phrase is stored for this wallet."))
-        SeedPhraseReveal.PasswordRequired ->
-            throw DisplayedError(AppLocalization.string("Enter the wallet password to view this seed phrase."))
-        SeedPhraseReveal.IncorrectPassword -> throw DisplayedError(AppLocalization.string("The wallet password is incorrect."))
-        SeedPhraseReveal.PasswordNotRequired -> throw DisplayedError(AppLocalization.string("This wallet has no password."))
+    return withContext(Dispatchers.IO) {
+        when (secret) {
+            RecoverySecret.PHRASE -> when (val reveal = service.revealSeedPhrase(walletId, supplied)) {
+                is SeedPhraseReveal.Phrase -> RevealedRecovery.Phrase(reveal.phrase, reveal.hasPassphrase)
+                is SeedPhraseReveal.Refused -> throw DisplayedError(refusalText(reveal.reason, secret))
+            }
+            RecoverySecret.PASSPHRASE -> when (val reveal = service.revealPassphrase(walletId, supplied)) {
+                is PassphraseReveal.Passphrase -> RevealedRecovery.Passphrase(reveal.passphrase, reveal.hmacKey)
+                is PassphraseReveal.Refused -> throw DisplayedError(refusalText(reveal.reason, secret))
+            }
+        }
     }
 }
+
+private fun refusalText(reason: RevealRefusal, secret: RecoverySecret): String = AppLocalization.string(
+    when (reason) {
+        RevealRefusal.NOT_STORED -> when (secret) {
+            RecoverySecret.PHRASE -> "No seed phrase is stored for this wallet."
+            RecoverySecret.PASSPHRASE -> "No passphrase is stored for this wallet."
+        }
+        RevealRefusal.PASSWORD_REQUIRED -> "Enter the wallet password first."
+        RevealRefusal.INCORRECT_PASSWORD -> "The wallet password is incorrect."
+        RevealRefusal.PASSWORD_NOT_REQUIRED -> "This wallet has no password."
+    },
+)
 
 /** One of [wallet]'s keys, written as other wallets import it, after device authentication. */
 suspend fun AppState.exportWalletKey(wallet: WalletState, kind: WalletKeyKind, password: String?): WalletKeyExport {

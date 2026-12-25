@@ -104,7 +104,8 @@ private fun WalletToolPage(wallet: WalletState, action: WalletAction) {
         // Apple app draws them.
         WalletAction.SEND, WalletAction.RECEIVE, WalletAction.HISTORY, WalletAction.OPEN_IN_EXPLORER,
         WalletAction.ADD_KEYS, WalletAction.STAKE, WalletAction.GET_TEST_COINS, WalletAction.ADD_TO_NETWORK,
-        WalletAction.RENAME, WalletAction.REVEAL_PHRASE, WalletAction.EXPORT_KEYS, WalletAction.DELETE,
+        WalletAction.RENAME, WalletAction.REVEAL_PHRASE, WalletAction.REVEAL_PASSPHRASE, WalletAction.EXPORT_KEYS,
+        WalletAction.DELETE,
         -> SpectraPage(title = action.title) {}
     }
 }

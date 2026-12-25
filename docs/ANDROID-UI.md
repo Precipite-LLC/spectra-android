@@ -75,7 +75,10 @@ document is the authority for how Android draws it.
   page's `bottomBar`; the content scrolls above it and it rises with the
   keyboard. Back in a multi-step flow is a step back, never the whole flow.
 - **Secrets:** a recovery phrase or a private key on screen composes
-  `SecureWindow()`. A seed word is typed in a `SecretWordField`, and a
+  `SecureWindow()`. A phrase, and the passphrase or HMAC key some need beside
+  it, have a row and a `RecoveryRevealSheet` each: the phrase's says when
+  there is more to write down, and the passphrase's draws every space as `␣`.
+  A seed word is typed in a `SecretWordField`, and a
   wallet's password in a `WalletPasswordField` on an unsaved `TextFieldState`
   (`remember { TextFieldState() }`), never written to the saved instance
   state. The field sits on the page before the action it is for, never in a

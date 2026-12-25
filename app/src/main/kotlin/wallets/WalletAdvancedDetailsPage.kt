@@ -2,7 +2,6 @@ package com.precipite.spectra.wallets
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -12,7 +11,6 @@ import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -72,34 +70,36 @@ internal fun WalletAdvancedDetailsPage(walletId: String) {
     val navigator = LocalNavigator.current
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val seedReveal = remember { SecretRevealState<String>() }
+    val recovery = remember { SecretRevealState<RevealedRecovery>() }
+    // What was last asked for, which the row checking and an error name.
+    var asked by remember { mutableStateOf(RecoverySecret.PHRASE) }
     // Never saved with the page: a password lives only while the page is shown.
     val seedPassword = remember { TextFieldState() }
     var isShowingDeleteWalletAlert by remember { mutableStateOf(false) }
     val wallet = app.wallet(walletId)
     val resumed = isLifecycleResumed()
 
-    DisposableEffect(seedReveal) {
-        seedReveal.activate(sceneIsActive = resumed)
+    DisposableEffect(recovery) {
+        recovery.activate(sceneIsActive = resumed)
         onDispose {
             seedPassword.clearText()
-            seedReveal.deactivate()
+            recovery.deactivate()
         }
     }
     // The device prompt may pause the activity briefly. Leaving the app
     // invalidates the request as well as its presentation.
     SecretLifecycleEffect(
-        onPause = { seedReveal.setSceneIsActive(false) },
-        onResume = { seedReveal.setSceneIsActive(true) },
+        onPause = { recovery.setSceneIsActive(false) },
+        onResume = { recovery.setSceneIsActive(true) },
         onStop = {
             seedPassword.clearText()
-            seedReveal.invalidate()
+            recovery.invalidate()
         },
     )
     if (wallet == null) {
         LaunchedEffect(walletId) {
             isShowingDeleteWalletAlert = false
-            seedReveal.invalidate()
+            recovery.invalidate()
             app.dismissWalletPages(walletId)
         }
         SpectraPage(title = AppLocalization.string("Manage Wallet")) {}
@@ -127,12 +127,13 @@ internal fun WalletAdvancedDetailsPage(walletId: String) {
     val requiresSeedPhrasePassword = wallet.signing.requiresPassword
     val biometry = DeviceBiometry.current(context)
 
-    fun revealSeedPhrase() {
+    fun reveal(secret: RecoverySecret) {
         val password = if (requiresSeedPhrasePassword) seedPassword.text.toString() else null
+        asked = secret
         scope.launch {
-            val revealed = seedReveal.reveal(
+            val revealed = recovery.reveal(
                 canPresent = { app.wallet(walletId) != null },
-                operation = { app.revealSeedPhrase(wallet, password) },
+                operation = { app.reveal(secret, wallet, password) },
             )
             if (revealed == true) seedPassword.clearText()
         }
@@ -170,42 +171,43 @@ internal fun WalletAdvancedDetailsPage(walletId: String) {
             }
         }
         if (offers(WalletAction.REVEAL_PHRASE)) {
+            val hasPassphrase = offers(WalletAction.REVEAL_PASSPHRASE)
+            val passwordHint = if (requiresSeedPhrasePassword) {
+                AppLocalization.format("seedReveal.password_hint_format", biometry.displayName)
+            } else {
+                null
+            }
             SpectraRowSection(
                 title = AppLocalization.string("Security"),
-                footer = if (requiresSeedPhrasePassword) {
-                    AppLocalization.format("seedReveal.password_hint_format", biometry.displayName)
-                } else {
-                    null
-                },
+                footer = listOfNotNull(
+                    passwordHint,
+                    if (hasPassphrase) note(WalletAction.REVEAL_PASSPHRASE) else null,
+                ).joinToString("\n\n").ifEmpty { null },
             ) {
                 // Typed here, before the action, as every wallet password is.
                 if (requiresSeedPhrasePassword) {
                     row { WalletPasswordField(seedPassword, modifier = Modifier.spectraRowPadding()) }
                 }
+                val enabled = !recovery.isRevealing && wallet.signing.hasSeedPhrase &&
+                    !(requiresSeedPhrasePassword && seedPassword.text.isBlank())
                 row {
-                    val enabled = !seedReveal.isRevealing && wallet.signing.hasSeedPhrase &&
-                        !(requiresSeedPhrasePassword && seedPassword.text.isBlank())
-                    val title = if (seedReveal.isRevealing) {
-                        AppLocalization.format("Checking %@…", biometry.displayName)
-                    } else {
-                        AppLocalization.string("Show Seed Phrase")
-                    }
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable(enabled = enabled, role = Role.Button) { revealSeedPhrase() }
-                            .spectraRowPadding(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(SpectraLayout.Space.m),
-                    ) {
-                        val tint = if (enabled) MaterialTheme.colorScheme.primary else secondaryText
-                        Icon(
-                            if (requiresSeedPhrasePassword) Icons.Outlined.Shield else biometry.icon,
-                            contentDescription = null,
-                            tint = tint,
-                            modifier = Modifier.size(24.dp),
+                    SecretRevealRow(
+                        title = WalletAction.REVEAL_PHRASE.title,
+                        isRevealing = recovery.isRevealing && asked == RecoverySecret.PHRASE,
+                        needsPassword = requiresSeedPhrasePassword,
+                        enabled = enabled,
+                        onClick = { reveal(RecoverySecret.PHRASE) },
+                    )
+                }
+                if (hasPassphrase) {
+                    row {
+                        SecretRevealRow(
+                            title = WalletAction.REVEAL_PASSPHRASE.title,
+                            isRevealing = recovery.isRevealing && asked == RecoverySecret.PASSPHRASE,
+                            needsPassword = requiresSeedPhrasePassword,
+                            enabled = enabled,
+                            onClick = { reveal(RecoverySecret.PASSPHRASE) },
                         )
-                        Text(title, style = MaterialTheme.typography.bodyLarge, color = tint)
                     }
                 }
             }
@@ -285,45 +287,36 @@ internal fun WalletAdvancedDetailsPage(walletId: String) {
         )
     }
 
-    seedReveal.errorMessage?.let { message ->
+    recovery.errorMessage?.let { message ->
         AlertDialog(
-            onDismissRequest = { seedReveal.errorMessage = null },
-            title = { Text(AppLocalization.string("Cannot Reveal Seed Phrase")) },
+            onDismissRequest = { recovery.errorMessage = null },
+            title = {
+                Text(
+                    AppLocalization.string(
+                        when (asked) {
+                            RecoverySecret.PHRASE -> "Cannot Reveal Seed Phrase"
+                            RecoverySecret.PASSPHRASE -> "Cannot Reveal Passphrase"
+                        },
+                    ),
+                )
+            },
             text = { Text(message) },
             confirmButton = {
-                TextButton(onClick = { seedReveal.errorMessage = null }) { Text(AppLocalization.string("OK")) }
+                TextButton(onClick = { recovery.errorMessage = null }) { Text(AppLocalization.string("OK")) }
             },
         )
     }
 
-    if (seedReveal.isShowingSecret) {
+    val shown = recovery.revealed
+    if (recovery.isShowingSecret && shown != null) {
         SecureWindow()
-        SeedPhraseSheet(
-            phrase = seedReveal.revealed.orEmpty(),
+        RecoveryRevealSheet(
+            shown,
             onDismiss = {
-                seedReveal.isShowingSecret = false
-                seedReveal.clearSecret()
+                recovery.isShowingSecret = false
+                recovery.clearSecret()
             },
         )
-    }
-}
-
-/** A revealed recovery phrase, over [details] of the wallet it is of where the page has not said them. */
-@Composable
-internal fun SeedPhraseSheet(phrase: String, onDismiss: () -> Unit, details: @Composable ColumnScope.() -> Unit = {}) {
-    SecretSheet(title = AppLocalization.string("Seed Phrase"), onDismiss = onDismiss) {
-        SpectraDetailCard {
-            Text(
-                AppLocalization.string("Write this down and keep it offline. Anyone with this phrase can control your funds."),
-                style = MaterialTheme.typography.bodyMedium,
-                color = secondaryText,
-            )
-            // Numbered as it was shown when created, so it is copied down
-            // in order. No Copy: Add to Another Network takes a phrase to
-            // another network without the clipboard.
-            SeedPhraseWordGrid(phrase.whitespaceSeparatedWords())
-        }
-        details()
     }
 }
 

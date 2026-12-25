@@ -101,12 +101,13 @@ val WalletAction.title: String
             WalletAction.ADD_TO_NETWORK -> "Add to Another Network"
             WalletAction.RENAME -> "Name"
             WalletAction.REVEAL_PHRASE -> "Show Seed Phrase"
+            WalletAction.REVEAL_PASSPHRASE -> "Show Passphrase"
             WalletAction.EXPORT_KEYS -> "Export Keys"
             WalletAction.DELETE -> "Delete Wallet"
         },
     )
 
-/** The action's icon; showing the phrase takes the device's own proof of its owner. */
+/** The action's icon; showing the phrase or passphrase takes the device's own proof of its owner. */
 val WalletAction.icon: ImageVector
     @Composable get() = when (this) {
         WalletAction.SEND -> Icons.Outlined.ArrowUpward
@@ -137,7 +138,7 @@ val WalletAction.icon: ImageVector
         WalletAction.VERIFY_MESSAGE -> Icons.Outlined.Verified
         WalletAction.ADD_TO_NETWORK -> Icons.Outlined.AddToPhotos
         WalletAction.RENAME -> Icons.Outlined.Edit
-        WalletAction.REVEAL_PHRASE -> DeviceBiometry.current(LocalContext.current).icon
+        WalletAction.REVEAL_PHRASE, WalletAction.REVEAL_PASSPHRASE -> DeviceBiometry.current(LocalContext.current).icon
         WalletAction.EXPORT_KEYS -> Icons.Outlined.Key
         WalletAction.DELETE -> Icons.Outlined.Delete
     }

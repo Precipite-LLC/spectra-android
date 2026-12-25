@@ -1,5 +1,23 @@
 # Changelog
 
+## Beta 301: Show a wallet's passphrase
+
+- **A wallet with a passphrase or a custom HMAC key says so where its phrase is
+  shown, and shows them on a second request** (`RecoveryRevealViews.kt`, new;
+  `WalletAdvancedDetailsPage.kt`, `UnreadableStorePage.kt`; before: nothing
+  showed them, and the phrase alone restores another wallet)
+  - Manage Wallet has a Show Passphrase row under Show Seed Phrase, behind the
+    same wallet password and device check.
+  - Their sheet draws every space as `␣` and has no Copy button.
+  - The page of an unreadable store has the same button for each such wallet.
+- **The string tables are synced from spectra-core** (`assets/strings/`):
+  seven sentences added, one removed, one reworded.
+
+- Docs: `ANDROID-UI.md` (Secrets).
+- Total: 7 .kt files changed (1 new), +304 −126 lines; resource files:
+  `assets/strings/` (3 changed); core package rebuilt; `make lint` passing;
+  tests passing: 24 in `make test`, and 18 in `make test-device`.
+
 ## Beta 300: List every stored send; cancel more pending sends; show Permit2 and NFT approvals
 
 - **Send lists every stored transaction, and opens for them alone**

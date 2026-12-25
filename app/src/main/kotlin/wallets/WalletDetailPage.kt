@@ -152,7 +152,7 @@ internal fun WalletDetailPage(walletId: String) {
             }
             WalletAction.GET_TEST_COINS -> wallet.chainId.faucetUrl?.let { openExternalUrl(context, it) }
             WalletAction.ADD_TO_NETWORK, WalletAction.RENAME, WalletAction.REVEAL_PHRASE,
-            WalletAction.EXPORT_KEYS, WalletAction.DELETE,
+            WalletAction.REVEAL_PASSPHRASE, WalletAction.EXPORT_KEYS, WalletAction.DELETE,
             -> navigator.push(WalletManageRoute(walletId))
             WalletAction.HISTORY -> navigator.push(Routes.WalletHistory(walletId))
             WalletAction.STAKE -> navigator.push(Routes.WalletStaking(walletId))
