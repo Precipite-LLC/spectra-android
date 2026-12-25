@@ -1,6 +1,7 @@
 package com.precipite.spectra.models
 
 import android.icu.text.DateFormat
+import android.icu.text.ListFormatter
 import android.icu.text.NumberFormat
 import android.icu.text.RelativeDateTimeFormatter
 import uniffi.spectra_core.Chain
@@ -98,6 +99,18 @@ private fun reviewWarningMessages(warnings: List<ReviewWarning>, chain: Chain, s
             is ReviewWarning.TexHop -> AppLocalization.format(
                 "A TEX address is paid in two transactions, through a one-time address of this wallet. If the second is never mined, %@ %@ waits there until it is shielded back.",
                 AmountPresentation.localizedDecimal(warning.amount), chain.coinSymbol,
+            )
+            is ReviewWarning.SharedBandwidth -> AppLocalization.format(
+                if (warning.covered) {
+                    "Free bandwidth pays for this transfer. If the network's shared pool of free bandwidth is spent, it burns %@ %@ more."
+                } else {
+                    "Free bandwidth pays for this transfer. If the network's shared pool of free bandwidth is spent, it needs %@ %@ more than the balance leaves and is not sent."
+                },
+                AmountPresentation.localizedDecimal(warning.burn), chain.coinSymbol,
+            )
+            is ReviewWarning.Replayable -> AppLocalization.format(
+                "Every coin this send spends is from before the split from %@. Anyone can repeat this transaction there, and it pays the recipient the coins your keys still hold on that network.",
+                formattedAndList(warning.networks.map { it.displayName }),
             )
             is ReviewWarning.HighFee -> highFeeMessage(warning, chain)
         }
@@ -210,6 +223,9 @@ fun formatPercent(fraction: Double, fractionDigits: Int = 0): String =
         minimumFractionDigits = fractionDigits
         maximumFractionDigits = fractionDigits
     }.format(fraction)
+
+/** [items] as one phrase in the app's language ("A, B, and C"). */
+fun formattedAndList(items: List<String>): String = ListFormatter.getInstance(AppLocalization.locale).format(items)
 
 /** A plain number in the display locale, with grouping. */
 fun formatNumber(value: Number): String = NumberFormat.getNumberInstance(AppLocalization.locale).format(value)

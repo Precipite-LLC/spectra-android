@@ -7,6 +7,7 @@ import androidx.compose.runtime.setValue
 import com.precipite.spectra.app.MainAppTab
 import com.precipite.spectra.app.WalletServiceBridge
 import com.precipite.spectra.app.rethrowIfCancellation
+import com.precipite.spectra.app.runToCompletion
 import com.precipite.spectra.models.AmountPresentation
 import com.precipite.spectra.models.AppLocalization
 import com.precipite.spectra.models.DisplayedError
@@ -43,9 +44,9 @@ import uniffi.spectra_core.SendOptionsOffered
 import uniffi.spectra_core.SendPayment
 import uniffi.spectra_core.SendReviewInput
 import uniffi.spectra_core.SpectraBridgeException
+import uniffi.spectra_core.StoredSends
 import uniffi.spectra_core.parseEvmCustomFees
 import uniffi.spectra_core.parseEvmNonce
-import uniffi.spectra_core.readScannedPayment
 import uniffi.spectra_core.sendOptionsOffered
 import java.util.UUID
 
@@ -113,13 +114,15 @@ class SendFlowState(private val bridge: WalletServiceBridge, private val scope: 
 
     /**
      * A memo and a send's options belong to the network they were typed
-     * for, so another holding clears them.
+     * for, and a scanned code to the asset it was read against, so another
+     * holding clears them.
      */
     var holdingKey: String
         get() = holdingKeyState
         set(value) {
             if (value == holdingKeyState) return
             holdingKeyState = value
+            scannedPayment = null
             clearMemo()
             clearSendOptions()
             recipientChanged()
@@ -140,6 +143,8 @@ class SendFlowState(private val bridge: WalletServiceBridge, private val scope: 
         set(value) {
             if (value == addressState) return
             addressState = value
+            // What a scanned code asks for holds for the recipient it named.
+            scannedPayment = null
             recipientChanged()
         }
 
@@ -179,8 +184,12 @@ class SendFlowState(private val bridge: WalletServiceBridge, private val scope: 
     var furtherRecipients by mutableStateOf<List<SendPayment>>(emptyList())
     var feePriority by mutableStateOf(FeePriority.NORMAL)
 
-    /** What the last scanned code filled in, said for as long as the recipient is still the one it named. */
+    /** What the last scanned code asks for, while the recipient is still the one it named. */
     var scannedPayment by mutableStateOf<ScannedPayment?>(null)
+        private set
+
+    /** The memo is the scanned code's own, which the payer may not change. */
+    val memoIsLocked: Boolean get() = scannedPayment?.memoLocked == true
 
     /**
      * What core's recipient check says deserves a second look: an address
@@ -215,7 +224,10 @@ class SendFlowState(private val bridge: WalletServiceBridge, private val scope: 
     var quotedInput by mutableStateOf<SendPreviewInputSnapshot?>(null)
 
     val session = SendSession(bridge)
-    var savedArtifacts by mutableStateOf<List<SendArtifact>>(emptyList())
+
+    /** Every send core has stored, to resume or discard, and those it cannot read, only to discard. */
+    var storedSends by mutableStateOf(NO_STORED_SENDS)
+        private set
     val previewStore = SendPreviewStore()
 
     private var useCustomEvmFeesState by mutableStateOf(false)
@@ -420,7 +432,7 @@ class SendFlowState(private val bridge: WalletServiceBridge, private val scope: 
         close()
         walletId = ""
         holdingKey = ""
-        savedArtifacts = emptyList()
+        storedSends = NO_STORED_SENDS
     }
 
     // ── The recipient ───────────────────────────────────────────────────
@@ -464,15 +476,17 @@ class SendFlowState(private val bridge: WalletServiceBridge, private val scope: 
      * Read a scanned code — a bare address or a payment URI — against the
      * network and the asset being sent, and fill in the amount and memo it
      * asks for, and the recipients a ZIP-321 code pays after the first,
-     * which replace the ones typed. Returns the address in core's stored
-     * form. Without an asset there is nothing to judge the code against.
+     * which replace the ones typed. Without an asset there is nothing to
+     * judge the code against, and a code read for an asset the composer has
+     * since moved off fills in nothing.
      */
-    fun applyScannedPayment(payload: String): String {
+    suspend fun applyScannedPayment(payload: String) {
         val coin = selectedHolding() ?: throw DisplayedError(
             AppLocalization.string("The scanned QR code does not contain a valid address for the selected asset."),
         )
         try {
-            val payment = readScannedPayment(coin.chainId, coin.contractAddress, payload)
+            val payment = bridge.ready().readScannedPayment(coin.chainId, coin.contractAddress, payload)
+            if (!isPresented || selectedHolding()?.id != coin.id) return
             address = payment.address
             payment.amount?.let { amount = AmountPresentation.decimalFieldText(it) }
             payment.memo?.let { memo ->
@@ -485,8 +499,8 @@ class SendFlowState(private val bridge: WalletServiceBridge, private val scope: 
                 }
             }
             scannedPayment = payment
-            return payment.address
         } catch (error: Exception) {
+            error.rethrowIfCancellation()
             scannedPayment = null
             throw error
         }
@@ -675,6 +689,7 @@ class SendFlowState(private val bridge: WalletServiceBridge, private val scope: 
             overrides = overrides,
             memo = paymentMemo,
             options = sendOptions,
+            expiresAt = scannedPayment?.expiresAt,
         )
     }
 
@@ -694,8 +709,8 @@ class SendFlowState(private val bridge: WalletServiceBridge, private val scope: 
                     if (reviewInput() != input) throw changed()
                     artifact
                 },
-                loadEndpoints = { chain ->
-                    val choices = bridge.ready().sendEndpoints(chain)
+                loadEndpoints = { id ->
+                    val choices = bridge.ready().sendEndpoints(id)
                     if (reviewInput() != input) throw changed()
                     choices
                 },
@@ -708,11 +723,14 @@ class SendFlowState(private val bridge: WalletServiceBridge, private val scope: 
 
     /**
      * Signs only. Broadcasting is its own action, to the nodes the user
-     * selects on the signed transaction.
+     * selects on the signed transaction. [registrationPassword] is the
+     * registering wallet's, where core asks for it.
      */
-    suspend fun sign(password: String?, authenticate: suspend () -> String?) {
+    suspend fun sign(password: String?, registrationPassword: String?, authenticate: suspend () -> String?) {
         isShowingHighRiskConfirmation = false
-        session.sign(password, authenticate) { id, digest, secret -> bridge.ready().signSend(id, digest, secret) }
+        session.sign(password, authenticate) { id, digest, secret ->
+            bridge.ready().signSend(id, digest, secret, registrationPassword)
+        }
     }
 
     /**
@@ -726,16 +744,30 @@ class SendFlowState(private val bridge: WalletServiceBridge, private val scope: 
     suspend fun discard(leave: () -> Unit): Boolean =
         session.discard(delete = { bridge.ready().discardSend(it) }, leave = leave)
 
-    suspend fun loadSavedArtifacts() {
+    suspend fun loadStoredSends() {
         val request = session.id
         try {
-            val artifacts = bridge.ready().listSends()
+            val stored = bridge.ready().storedSends()
             if (!session.isCurrent(request)) return
-            savedArtifacts = artifacts
+            storedSends = stored
         } catch (error: Exception) {
             error.rethrowIfCancellation()
             if (session.isCurrent(request)) session.error = userErrorMessage(error)
         }
+    }
+
+    /** Delete a stored send core cannot read, and read the list that offered it again. */
+    suspend fun discardUnreadable(id: String) {
+        val request = session.id
+        try {
+            runToCompletion { bridge.ready().discardSend(id) }
+        } catch (error: Exception) {
+            error.rethrowIfCancellation()
+            if (session.isCurrent(request)) session.error = userErrorMessage(error)
+            return
+        }
+        if (session.isCurrent(request)) session.error = null
+        loadStoredSends()
     }
 
     suspend fun resume(id: String): Boolean {
@@ -822,6 +854,10 @@ class SendFlowState(private val bridge: WalletServiceBridge, private val scope: 
         const val PREVIEW_DEBOUNCE_MILLIS = 350L
     }
 }
+
+private val NO_STORED_SENDS = StoredSends(sends = emptyList(), unreadable = emptyList())
+
+internal val StoredSends.isEmpty: Boolean get() = sends.isEmpty() && unreadable.isEmpty()
 
 /** What a send that may say nothing beyond its recipient and amount offers. */
 internal val NO_OPTIONS = SendOptionsOffered(feeRate = false, feePriority = false, coins = false, furtherRecipients = false)

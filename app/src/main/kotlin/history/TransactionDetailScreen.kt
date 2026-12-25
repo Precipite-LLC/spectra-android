@@ -100,11 +100,13 @@ import com.precipite.spectra.models.titleText
 import com.precipite.spectra.send.openReplacementComposer
 import com.precipite.spectra.send.replaceableSend
 import com.precipite.spectra.wallets.tools.BitcoinReplacementRoute
+import com.precipite.spectra.wallets.tools.SendReplacementRoute
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import uniffi.spectra_core.Chain
 import uniffi.spectra_core.MoneroPaymentProof
+import uniffi.spectra_core.ReplaceableSend
 import uniffi.spectra_core.TransactionEndpoint
 import uniffi.spectra_core.TransactionEndpoints
 import uniffi.spectra_core.TransactionKind
@@ -261,15 +263,16 @@ private fun PendingActionsCard(app: AppState, transaction: TransactionRecord) {
             }
         }
     }
-    // A Bitcoin send is replaced at a rate asked on a page of its own; an EVM
-    // one is rebuilt in the composer at its nonce.
+    // A Bitcoin send is replaced at a rate asked on a page of its own, and one
+    // whose replacement core prices is built on its page as that opens; an
+    // EVM one is rebuilt in the composer at its nonce.
     fun replace(cancel: Boolean) {
         val pending = replaceable ?: return
         val rate = pending.feeRate
-        if (rate != null) {
-            navigator.push(BitcoinReplacementRoute(pending.walletId, pending.transactionId, rate, cancel))
-        } else {
-            run { app.openReplacementComposer(transaction.id, cancel) }
+        when {
+            rate != null -> navigator.push(BitcoinReplacementRoute(pending.walletId, pending.transactionId, rate, cancel))
+            pending.corePriced -> navigator.push(SendReplacementRoute(pending, cancel))
+            else -> run { app.openReplacementComposer(transaction.id, cancel) }
         }
     }
     SpectraDetailCard(title = AppLocalization.string("Pending Transaction")) {
@@ -310,24 +313,27 @@ private fun PendingActionsCard(app: AppState, transaction: TransactionRecord) {
                 }
             }
         }
-        replaceable?.let {
-            Text(
-                AppLocalization.string(
-                    if (it.feeRate != null) {
-                        "A speed-up pays the same recipients at a higher fee rate. A cancel pays everything this send spent back to this wallet."
-                    } else if (it.canSpeedUp) {
-                        "This opens the Send composer with the same nonce and higher fee defaults so you can safely speed up or cancel the pending transaction."
-                    } else {
-                        "This opens the Send composer with the same nonce and higher fee defaults so you can cancel the pending transaction. Only a plain payment of the network's coin can be sped up."
-                    },
-                ),
-                style = MaterialTheme.typography.bodySmall,
-                color = secondaryText,
-            )
-        }
+        replaceable?.explanation?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = secondaryText) }
         actionMessage?.let { Text(it, style = MaterialTheme.typography.bodySmall, color = secondaryText) }
     }
 }
+
+/** What speeding up or cancelling this send does; nothing for a replacement at its nonce that core prices. */
+private val ReplaceableSend.explanation: String?
+    get() {
+        val text = when {
+            feeRate != null ->
+                "A speed-up pays the same recipients at a higher fee rate. A cancel pays everything this send spent back to this wallet."
+            corePriced && recordedNonce != null -> return null
+            corePriced ->
+                "This sends every coin the pending transaction spends back to your wallet. Only one of the two can be confirmed."
+            canSpeedUp ->
+                "This opens the Send composer with the same nonce and higher fee defaults so you can safely speed up or cancel the pending transaction."
+            else ->
+                "This opens the Send composer with the same nonce and higher fee defaults so you can cancel the pending transaction. Only a plain payment of the network's coin can be sped up."
+        }
+        return AppLocalization.string(text)
+    }
 
 @Composable
 private fun PendingActionButton(title: String, icon: ImageVector, onClick: () -> Unit) {

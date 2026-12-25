@@ -22,21 +22,24 @@ import com.precipite.spectra.components.SpectraValueRow
 import com.precipite.spectra.components.secondaryText
 import com.precipite.spectra.components.spectraRowPadding
 import com.precipite.spectra.models.AppLocalization
+import com.precipite.spectra.models.formatUnixDate
 import com.precipite.spectra.models.isWatchOnly
 import com.precipite.spectra.wallets.title
+import uniffi.spectra_core.ApprovalKind
 import uniffi.spectra_core.TokenApproval
 import uniffi.spectra_core.TokenApprovals
 import uniffi.spectra_core.WalletAction
 import uniffi.spectra_core.WalletState
 
-/** Revoking one ERC-20 allowance the wallet granted. */
+/** Revoking one approval the wallet granted. */
 internal data class RevokeApprovalRoute(val walletId: String, val approval: TokenApproval) : Route
 
 /**
- * The ERC-20 allowances an EVM wallet has granted, as core reads them from
- * its indexer and confirms live, and revoking one: core builds
- * `approve(spender, 0)` as a send, and its page signs and broadcasts it
- * through the same stages.
+ * The approvals an EVM wallet has granted — ERC-20 allowances, those kept in
+ * Permit2, and operators of its NFT collections — as core reads them from
+ * its indexer and confirms live, and revoking one: core builds the call that
+ * ends it as a send, and its page signs and broadcasts it through the same
+ * stages.
  */
 @Composable
 internal fun WalletApprovalsView(wallet: WalletState) {
@@ -75,7 +78,11 @@ private fun ApprovalRow(wallet: WalletState, approval: TokenApproval, revoke: ()
                 style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
             )
             Text(
-                if (approval.unlimited) AppLocalization.string("Unlimited") else approval.allowance,
+                when {
+                    approval.kind == ApprovalKind.OPERATOR -> AppLocalization.string("Every NFT of the collection")
+                    approval.unlimited -> AppLocalization.string("Unlimited")
+                    else -> approval.allowance ?: "—"
+                },
                 style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                 color = if (approval.unlimited) SpectraColors.semantic.warning else MaterialTheme.colorScheme.onSurface,
             )
@@ -84,6 +91,16 @@ private fun ApprovalRow(wallet: WalletState, approval: TokenApproval, revoke: ()
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SpectraLayout.Space.s)) {
             Text(AppLocalization.string("Spender"), style = MaterialTheme.typography.bodySmall, color = secondaryText)
             IdentifierText(approval.spender, modifier = Modifier.weight(1f))
+        }
+        if (approval.kind == ApprovalKind.PERMIT2) {
+            Text(AppLocalization.string("Kept in Permit2"), style = MaterialTheme.typography.bodySmall, color = secondaryText)
+        }
+        approval.expiresAt?.let {
+            Text(
+                AppLocalization.format("Expires %@", formatUnixDate(it.toDouble())),
+                style = MaterialTheme.typography.bodySmall,
+                color = secondaryText,
+            )
         }
         if (!wallet.signing.isWatchOnly) {
             ToolRowButton(text = AppLocalization.string("Revoke"), onClick = revoke, destructive = true)
@@ -99,12 +116,27 @@ internal fun RevokeApprovalView(wallet: WalletState, approval: TokenApproval) {
         wallet = wallet,
         title = AppLocalization.string("Revoke Approval"),
         authenticationReason = AppLocalization.format("Authenticate to revoke an approval from %@", wallet.name),
-        submittedText = AppLocalization.string("Submitted. The allowance is zero once it confirms."),
-        build = { app.bridge.ready().buildApprovalRevocation(wallet.id, approval.token, approval.spender) },
+        submittedText = AppLocalization.string(
+            if (approval.kind == ApprovalKind.ALLOWANCE) {
+                "Submitted. The allowance is zero once it confirms."
+            } else {
+                "Submitted. The approval ends once it confirms."
+            },
+        ),
+        build = {
+            app.bridge.ready().buildApprovalRevocation(wallet.id, approval.token, approval.spender, approval.kind)
+        },
     ) { _ ->
         ToolSection(
             footer = AppLocalization.string(
-                "This sets the allowance to zero. The spender can no longer move this token from the wallet.",
+                when (approval.kind) {
+                    ApprovalKind.ALLOWANCE ->
+                        "This sets the allowance to zero. The spender can no longer move this token from the wallet."
+                    ApprovalKind.PERMIT2 ->
+                        "This ends the approval. The spender can no longer move this token through Permit2."
+                    ApprovalKind.OPERATOR ->
+                        "This ends the approval. The operator can no longer move this collection's NFTs from the wallet."
+                },
             ),
         ) {
             SpectraValueRow(label = AppLocalization.string("Token"), value = approval.symbol.ifEmpty { approval.token })

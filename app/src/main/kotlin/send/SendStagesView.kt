@@ -107,6 +107,7 @@ internal fun SendStagesView(progress: SendProgress) {
             suggestedContactName = progress.transaction?.let { AppLocalization.format("%@ Recipient", artifact.symbol) },
         )
         FurtherRecipientRows(artifact.chainId, artifact.symbol, artifact.additionalPayments)
+        ReturnedAssetRow(artifact)
         // The fee as the review put it: what the quote estimated, or what the
         // built transaction pays. A receipt states the fee paid instead.
         val fee = artifact.review.networkFee
@@ -114,6 +115,8 @@ internal fun SendStagesView(progress: SendProgress) {
             SpectraDivider()
             SendCostRows(
                 fee = app.amounts.reviewedNetworkFee(fee, artifact.chainId),
+                ceiling = fee.ceiling,
+                chain = artifact.chainId,
                 total = artifact.review.total?.let {
                     app.amounts.reviewedTotal(it, fee, artifact.symbol, artifact.chainId.entry?.nativeDeploymentId)
                 },

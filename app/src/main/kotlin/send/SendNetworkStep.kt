@@ -241,6 +241,7 @@ private fun SimpleFeeContent(app: AppState, selectedCoin: AssetHolding, chain: C
                     networkFeeText(app, quote, chain),
                     style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
                 )
+                FeeCeilingRow(quote.preview.feeCeiling, chain)
                 if (!selectedCoin.isNativeCoin) {
                     SpectraHintText(
                         AppLocalization.format(
@@ -262,6 +263,9 @@ private fun SimpleFeeContent(app: AppState, selectedCoin: AssetHolding, chain: C
         SpectraHintText(AppLocalization.format("Spectra signs and broadcasts %@ transfers in-app.", chain.displayName))
     }
 }
+
+/** The most the quoted transaction can cost, where it signs a budget rather than its fee. */
+internal val SendPreview.feeCeiling: String? get() = (terms as? SendFeeTerms.Budget)?.maximumFee
 
 /**
  * Whether the preview says anything the fee rows and the amount page have
@@ -296,6 +300,17 @@ private fun SendPreviewDetails(app: AppState, selectedCoin: AssetHolding) {
                 label = AppLocalization.string("Change Output"),
                 value = AppLocalization.string(if (utxo.usesChangeOutput) "Yes" else "No"),
             )
+            utxo.unlistedBalance?.let { unlisted ->
+                SpectraValueRow(
+                    label = AppLocalization.string("Not Counted"),
+                    value = app.amounts.formattedNativeAmount(unlisted, selectedCoin.chainId),
+                )
+                SpectraHintText(
+                    AppLocalization.string(
+                        "The Ordinals indexer does not list these coins. They may carry inscriptions or runes, so no send spends them.",
+                    ),
+                )
+            }
         }
     }
 }

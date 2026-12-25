@@ -27,9 +27,9 @@ import com.precipite.spectra.models.entry
 import com.precipite.spectra.models.reviewWarningMessages
 import com.precipite.spectra.send.SendArtifactStageActionBar
 import com.precipite.spectra.send.SendArtifactStageSections
+import com.precipite.spectra.send.FeeCeilingRow
 import com.precipite.spectra.send.SendSession
 import kotlinx.coroutines.launch
-import uniffi.spectra_core.Chain
 import uniffi.spectra_core.SendArtifact
 import uniffi.spectra_core.WalletState
 
@@ -64,8 +64,6 @@ internal fun WalletOperationPage(
     formIsComplete: Boolean? = null,
     /** Whether the page's own confirmation lets the transaction be signed. */
     canSign: Boolean = true,
-    /** The nodes the signed transaction can go to, when not the network's send endpoints. */
-    endpoints: (suspend (Chain) -> List<String>)? = null,
     /** Core's build of the operation. */
     build: suspend () -> SendArtifact,
     fields: @Composable ColumnScope.() -> Unit = {},
@@ -84,16 +82,12 @@ internal fun WalletOperationPage(
     // Typed for the signing step only; never saved with the page.
     val password = remember { TextFieldState() }
     val currentBuild by rememberUpdatedState(build)
-    val currentEndpoints by rememberUpdatedState(endpoints)
-    val loadEndpoints: suspend (Chain) -> List<String> = { chain ->
-        currentEndpoints?.invoke(chain) ?: app.bridge.ready().sendEndpoints(chain)
-    }
 
     suspend fun load() {
         session.load(
             operation = SendSession.Operation.BUILD,
             prepare = { currentBuild() },
-            loadEndpoints = loadEndpoints,
+            loadEndpoints = { app.bridge.ready().sendEndpoints(it) },
         )
     }
 
@@ -104,7 +98,7 @@ internal fun WalletOperationPage(
             staged != null -> session.load(
                 operation = SendSession.Operation.RESUME,
                 prepare = { app.bridge.ready().inspectSend(staged) },
-                loadEndpoints = loadEndpoints,
+                loadEndpoints = { app.bridge.ready().sendEndpoints(it) },
             )
             formIsComplete == null -> load()
         }
@@ -143,6 +137,7 @@ internal fun WalletOperationPage(
                         label = AppLocalization.string("Network Fee"),
                         value = app.amounts.reviewedNetworkFee(fee, artifact.chainId),
                     )
+                    FeeCeilingRow(fee.ceiling, artifact.chainId)
                     artifact.review.total?.let { total ->
                         SpectraValueRow(
                             label = AppLocalization.string("Total"),

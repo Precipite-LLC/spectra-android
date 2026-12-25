@@ -92,7 +92,7 @@ val DerivationProfile.title: String
             DerivationProfile.NATIVE_SEG_WIT -> "Native SegWit"
             DerivationProfile.TAPROOT -> "Taproot"
             DerivationProfile.ECDSA -> "ECDSA"
-            DerivationProfile.EVM -> "EVM"
+            DerivationProfile.EVM -> "MetaMask"
         },
     )
 
@@ -173,8 +173,11 @@ val TransactionRecord.chainName: String get() = chainId.displayName
 /** When it was recorded, in milliseconds. Core stores Unix seconds. */
 val TransactionRecord.createdAtMillis: Long get() = (createdAtUnix * 1000).toLong()
 
-val TransactionRecord.titleText: String
-    get() = when (kind) {
+val TransactionRecord.titleText: String get() = kind.title(symbol)
+
+/** What a transaction of this kind moving [symbol] is called, in history and in the list of stored sends. */
+fun TransactionKind.title(symbol: String): String =
+    when (this) {
         TransactionKind.SEND -> AppLocalization.format("Sent %@", symbol)
         TransactionKind.RECEIVE -> AppLocalization.format("Received %@", symbol)
         TransactionKind.STAKE -> AppLocalization.format("Stake %@", symbol)

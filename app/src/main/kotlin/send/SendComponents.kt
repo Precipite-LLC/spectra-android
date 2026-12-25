@@ -23,6 +23,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import com.precipite.spectra.app.AppState
+import com.precipite.spectra.app.LocalAppState
 import com.precipite.spectra.components.BadgeKind
 import com.precipite.spectra.components.CoinBadge
 import com.precipite.spectra.components.SpectraCard
@@ -69,17 +70,27 @@ internal fun SendComposerSectionLabel(title: String, modifier: Modifier = Modifi
 /**
  * The fee and what leaves the wallet, under a transfer's parties: one style on
  * the review and on the built transaction, so the same fee does not read as
- * two different things a page apart. [total] is the amount and the fee
- * together, when the fee is paid in the sent asset.
+ * two different things a page apart. [ceiling] is the most a transaction on
+ * [chain] can cost, where that is another figure than its fee; [total] is the
+ * amount and the fee together, when the fee is paid in the sent asset.
  */
 @Composable
-internal fun SendCostRows(fee: String, total: String? = null) {
+internal fun SendCostRows(fee: String, ceiling: String?, chain: Chain, total: String? = null) {
     Column(verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.s)) {
         SpectraValueRow(label = AppLocalization.string("Network Fee"), value = fee)
+        FeeCeilingRow(ceiling, chain)
         if (total != null) {
             SpectraValueRow(label = AppLocalization.string("Total"), value = total)
         }
     }
+}
+
+/** The most a transaction on [chain] can cost, under its fee, where core gives one. */
+@Composable
+internal fun FeeCeilingRow(ceiling: String?, chain: Chain) {
+    if (ceiling == null) return
+    val amounts = LocalAppState.current.amounts
+    SpectraValueRow(label = AppLocalization.string("Most it can cost"), value = amounts.formattedNetworkFee(ceiling, chain))
 }
 
 /**

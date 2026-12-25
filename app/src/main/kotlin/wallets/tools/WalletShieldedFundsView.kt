@@ -59,7 +59,6 @@ import uniffi.spectra_core.WalletState
 import uniffi.spectra_core.ZcashShieldedStatus
 import java.util.UUID
 import uniffi.spectra_core.displayAddress
-import uniffi.spectra_core.readScannedPayment
 
 /** Shielding transparent funds, or paying from the shielded pool. */
 internal data class ShieldedTransactionRoute(val walletId: String, val flow: PrivateFundsFlow) : Route
@@ -254,8 +253,7 @@ private val ShieldedPaymentsSaver = listSaver<List<ShieldedPaymentDraft>, String
 
 /**
  * Shielding, or a payment's recipients, each with its amount and memo; then
- * the transaction core builds, signed and broadcast through the stages to
- * the network's lightwalletd servers.
+ * the transaction core builds, signed and broadcast through the stages.
  */
 @Composable
 internal fun ShieldedTransactionView(wallet: WalletState, flow: PrivateFundsFlow) {
@@ -274,11 +272,15 @@ internal fun ShieldedTransactionView(wallet: WalletState, flow: PrivateFundsFlow
     }
 
     // A scanned ZIP-321 code fills its row and adds the payments it asks for
-    // after it, replacing the ones typed.
-    fun readScan(index: Int, payload: String): String {
-        val scanned = readScannedPayment(wallet.chainId, null, payload)
+    // after it, replacing the ones typed. A row removed or edited while core
+    // read the code takes nothing.
+    suspend fun applyScan(index: Int, payload: String) {
+        val row = payments[index]
+        val scanned = app.bridge.ready().readScannedPayment(wallet.chainId, null, payload)
+        if (payments.getOrNull(index) != row) return
         val head = payments.take(index + 1).toMutableList()
         head[index] = head[index].copy(
+            address = scanned.address,
             amount = scanned.amount?.let { AmountPresentation.decimalFieldText(it) } ?: head[index].amount,
             memo = scanned.memo?.value ?: head[index].memo,
         )
@@ -289,7 +291,6 @@ internal fun ShieldedTransactionView(wallet: WalletState, flow: PrivateFundsFlow
                 ShieldedPaymentDraft(it.address, AmountPresentation.decimalFieldText(it.amount), it.memo.orEmpty())
             }
         }
-        return scanned.address
     }
 
     suspend fun build(): SendArtifact = when (flow) {
@@ -312,7 +313,6 @@ internal fun ShieldedTransactionView(wallet: WalletState, flow: PrivateFundsFlow
         authenticationReason = AppLocalization.format("Authenticate to send shielded funds from %@", wallet.name),
         submittedText = AppLocalization.string("Submitted. The funds move once it confirms; scan again to see them."),
         formIsComplete = formIsComplete,
-        endpoints = { app.bridge.ready().zcashShieldedBroadcastEndpoints(it) },
         build = { build() },
         fields = {
             payments.forEachIndexed { index, payment ->
@@ -332,7 +332,7 @@ internal fun ShieldedTransactionView(wallet: WalletState, flow: PrivateFundsFlow
                         onTextChange = { address -> edit(index) { it.copy(address = address) } },
                         chain = wallet.chainId,
                         contacts = app.addressBook.entries.filter { it.chainId == wallet.chainId },
-                        readScan = { readScan(index, it) },
+                        applyScan = { applyScan(index, it) },
                     )
                     AmountField(value = payment.amount, onValueChange = { amount -> edit(index) { it.copy(amount = amount) } })
                     OutlinedTextField(

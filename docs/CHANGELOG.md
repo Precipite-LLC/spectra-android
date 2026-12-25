@@ -1,5 +1,70 @@
 # Changelog
 
+## Beta 300: List every stored send; cancel more pending sends; show Permit2 and NFT approvals
+
+- **Send lists every stored transaction, and opens for them alone**
+  (`SendFromPage.kt`, `SendView.kt`, `AppStateSendFlow.kt`,
+  `DashboardScreen.kt`):
+  - A row under "Resume a transaction" is titled by what the transaction does,
+    as history titles it.
+  - A transaction core cannot read is listed with what it still holds, and can
+    be discarded unless it may be on the network.
+  - Send on Home stays enabled with no wallet that can send while a
+    transaction is stored, and opens on that list.
+  - A resumed Bitcoin stake asks for the registering wallet's password where
+    core says signing takes it.
+- **A pending send on more networks can be cancelled or sped up**
+  (`TransactionDetailScreen.kt`, `SendReplacementView.kt`): where core prices
+  the replacement, the button opens the review of what core builds, with no
+  fee to enter.
+- **A review shows the inscription or rune a cancel returns**
+  (`SendStageComponents.kt`).
+- **A review shows the most a transaction can cost under its fee**, where core
+  gives one (`SendComponents.kt`), and so do the composer's quote and the
+  signing confirmation.
+- **A scanned payment's terms hold while its recipient does**
+  (`SendFlowState.kt`, `SendPaymentMemoField.kt`):
+  - A memo the code fixes is read only.
+  - The code's expiry goes to core with the send.
+  - Changing the recipient or the asset drops both.
+- **Core reads scanned payments and writes payment codes from its own store**
+  (`SpectraInputs.kt`, `ReceiveView.kt`)
+  - The receive page shows the address the code names, and no code while core
+    is asked for one.
+  - A scan answered after its asset or its row has gone fills in nothing.
+- **Token approvals include Permit2's and NFT operators**
+  (`WalletApprovalsView.kt`), each with its expiry where it has one, and the
+  revocation says what it ends.
+- **A Bitcoin stake's review shows its covenant committee, what a slashing
+  burns and its fee** (`StakingTransactionView.kt`), and says when Babylon
+  Genesis already holds the stake, which then takes no registration password
+  (`WalletStakingView.kt`).
+- **A staking position shows what can be unstaked now**
+  (`StakingPositionsView.kt`), and Unstake fills in that amount.
+- **An account's reserve shows what open offers hold**
+  (`WalletNetworkAccountView.kt`).
+- **A multisig session shows what the signer attaches and when an allowance
+  ends** (`WalletMultisigView.kt`).
+- **A Bitcoin quote shows the coins the Ordinals indexer does not list**
+  (`SendNetworkStep.kt`), which no send spends.
+- **Two more warnings are worded on a review** (`DisplayFormatting.kt`): a
+  Tron transfer that relies on shared free bandwidth, and a send that can be
+  repeated on a network that split off.
+- **The address book refuses an address that belongs to no one**
+  (`AddressBookState.kt`).
+- **The EVM derivation profile is titled MetaMask** (`CoreModels.kt`; before:
+  EVM).
+- **A transaction's nodes are asked of core by its id** (`SendSession.kt`,
+  `StakingOperations.kt`, `WalletOperationPage.kt`).
+- **The string tables are synced from spectra-core** (`assets/strings/`):
+  55 sentences added, 5 removed; the About text gains a paragraph on what
+  public servers see.
+- Tests: 1 new
+  - replacement 1: a send with a nonce cancelled as though it spent coins.
+- Total: 35 .kt files changed (2 new), +615 −174 lines; resource files:
+  `assets/strings/` (3 changed); core package rebuilt; `make lint` passing;
+  tests passing in `make test` 23 → 24, and 18 in `make test-device`.
+
 ## Beta 299: Show secrets of unreadable stores; review Safe executions; warn of multisig fees
 
 - **A store that cannot be read lists its wallets, and shows each one's phrase

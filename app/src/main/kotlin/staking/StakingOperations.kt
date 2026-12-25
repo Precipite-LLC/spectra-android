@@ -19,7 +19,7 @@ internal class StakingOperations(
     val positions: suspend (walletId: String, chain: Chain, targets: List<String>, password: String?) -> List<StakingPosition>,
     val saved: suspend () -> List<SendArtifact>,
     val build: suspend (StakingRequest, password: String?) -> SendArtifact,
-    val endpoints: suspend (Chain) -> List<String>,
+    val endpoints: suspend (id: String) -> List<String>,
     /** For a stake another network registers, the registering wallet's password too. */
     val sign: suspend (id: String, reviewDigest: String, password: String?, registrationPassword: String?) -> SendArtifact,
     val broadcast: suspend (id: String, endpoints: List<String>) -> SendArtifact,
@@ -36,9 +36,9 @@ internal class StakingOperations(
             positions = { walletId, chain, targets, password ->
                 bridge.ready().fetchStakingPositions(walletId, chain, targets, password)
             },
-            saved = { bridge.ready().listSends() },
+            saved = { bridge.ready().storedSends().sends.map { it.artifact } },
             build = { request, password -> bridge.ready().buildStaking(request, password) },
-            endpoints = { bridge.ready().stakingBroadcastEndpoints(it) },
+            endpoints = { bridge.ready().sendEndpoints(it) },
             sign = { id, digest, password, registrationPassword ->
                 bridge.ready().signSend(id, digest, password, registrationPassword)
             },

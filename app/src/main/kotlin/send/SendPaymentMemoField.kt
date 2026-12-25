@@ -31,7 +31,8 @@ import uniffi.spectra_core.PaymentMemoKind
  * The destination tag or memo a payment carries to a recipient that shares
  * its account, such as an exchange's deposit address. Offered where core's
  * `paymentMemoKinds(chain)` names any; core checks the value and refuses a
- * send without one to an account that asks for it.
+ * send without one to an account that asks for it. [readOnly] while it is a
+ * scanned code's, which the payer may not change.
  */
 @Composable
 internal fun SendPaymentMemoField(
@@ -40,6 +41,7 @@ internal fun SendPaymentMemoField(
     onKindChange: (PaymentMemoKind) -> Unit,
     text: String,
     onTextChange: (String) -> Unit,
+    readOnly: Boolean = false,
 ) {
     val selected = kind?.takeIf { it in kinds } ?: kinds.first()
     // The kind core reads is always one this network takes.
@@ -54,6 +56,7 @@ internal fun SendPaymentMemoField(
                     SegmentedButton(
                         selected = option == selected,
                         onClick = { onKindChange(option) },
+                        enabled = !readOnly,
                         shape = SegmentedButtonDefaults.itemShape(index, kinds.size),
                     ) { Text(option.localizedTitle) }
                 }
@@ -63,6 +66,7 @@ internal fun SendPaymentMemoField(
             value = text,
             onValueChange = onTextChange,
             modifier = Modifier.fillMaxWidth(),
+            readOnly = readOnly,
             placeholder = { Text(AppLocalization.string("Optional")) },
             singleLine = true,
             textStyle = MaterialTheme.typography.bodyLarge.copy(fontFamily = FontFamily.Monospace),

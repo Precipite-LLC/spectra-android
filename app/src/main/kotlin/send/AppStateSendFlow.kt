@@ -31,13 +31,15 @@ import uniffi.spectra_core.isValidAmountInput
 
 /**
  * Open the composer on [walletId], or on the first wallet that can send, and
- * on [holdingKey] when that wallet can send it. Pushes the send flow on the
- * tab the user is on; Settings has none, so it opens on Home.
+ * on [holdingKey] when that wallet can send it; on the stored sends alone
+ * when no wallet can. Pushes the send flow on the tab the user is on;
+ * Settings has none, so it opens on Home.
  */
 fun AppState.beginSend(walletId: String? = null, holdingKey: String? = null) {
+    if (!canBeginSend) return
     val wallets = sendEnabledWallets
-    val wallet = wallets.firstOrNull { it.id == walletId } ?: wallets.firstOrNull() ?: return
-    sendFlow.walletId = wallet.id
+    val wallet = wallets.firstOrNull { it.id == walletId } ?: wallets.firstOrNull()
+    sendFlow.walletId = wallet?.id ?: ""
     val coins = availableSendCoins(sendFlow.walletId)
     sendFlow.holdingKey = coins.firstOrNull { it.id == holdingKey }?.id ?: coins.firstOrNull()?.id ?: ""
     sendFlow.resetComposer()
@@ -188,8 +190,8 @@ suspend fun AppState.prepareReplacementContext(pending: ReplaceableSend, cancel:
 }
 
 /** Ask the device owner where the settings say to, then sign the staged send. */
-suspend fun AppState.confirmSigning(password: String?) {
-    sendFlow.sign(password) {
+suspend fun AppState.confirmSigning(password: String?, registrationPassword: String?) {
+    sendFlow.sign(password, registrationPassword) {
         authenticate(DeviceAuthenticationAction.SEND, AppLocalization.string("Authorize transaction signing"))
     }
 }
@@ -211,7 +213,7 @@ suspend fun AppState.broadcastPreparedSend() {
  * read the list that offered it again.
  */
 suspend fun AppState.discardPreparedSend() {
-    if (sendFlow.discard(leave = { cancelSend() })) sendFlow.loadSavedArtifacts()
+    if (sendFlow.discard(leave = { cancelSend() })) sendFlow.loadStoredSends()
 }
 
 /**
@@ -234,4 +236,14 @@ suspend fun AppState.handleBroadcastCompletion(submitted: SendArtifact) {
 
 val AppState.sendEnabledWallets: List<WalletState> get() = walletDerivedCache.sendEnabledWallets
 
-val AppState.canBeginSend: Boolean get() = sendEnabledWallets.isNotEmpty()
+/**
+ * Delete a stored send core cannot read. A composer left with no wallet and
+ * no stored send has nothing to show, and closes.
+ */
+suspend fun AppState.discardUnreadableSend(id: String) {
+    sendFlow.discardUnreadable(id)
+    if (sendFlow.isPresented && !canBeginSend) cancelSend()
+}
+
+/** A wallet can send, or a stored send is there to resume or discard. */
+val AppState.canBeginSend: Boolean get() = sendEnabledWallets.isNotEmpty() || !sendFlow.storedSends.isEmpty

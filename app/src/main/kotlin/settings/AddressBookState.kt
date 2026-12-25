@@ -67,6 +67,7 @@ private fun addressBookRejectionMessage(reason: AddressBookRejection): String = 
     when (reason) {
         AddressBookRejection.EMPTY_NAME -> "Enter a name for this contact."
         AddressBookRejection.INVALID_ADDRESS -> "That address is not valid for this chain."
+        AddressBookRejection.UNSPENDABLE_ADDRESS -> "That address belongs to no one: what is sent to it is destroyed."
         AddressBookRejection.DUPLICATE_ADDRESS -> "That address is already saved."
     },
 )

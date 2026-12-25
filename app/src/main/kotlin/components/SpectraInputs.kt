@@ -62,6 +62,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -83,6 +84,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
+import com.precipite.spectra.app.rethrowIfCancellation
 import com.precipite.spectra.models.AppLocalization
 import com.precipite.spectra.models.ChainCatalog
 import com.precipite.spectra.models.color
@@ -91,6 +93,7 @@ import com.precipite.spectra.models.reviewWarningMessages
 import com.precipite.spectra.models.title
 import com.precipite.spectra.models.userErrorMessage
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import uniffi.spectra_core.AddressBookEntry
 import uniffi.spectra_core.Chain
 import uniffi.spectra_core.ChainTag
@@ -253,8 +256,9 @@ fun shareFile(context: Context, file: File, mimeType: String, text: String? = nu
  * An address typed, pasted, scanned or picked from the address book: the
  * field every page that asks for a recipient uses. A scanned code is read by
  * core against [chain], so a payment URI yields its address and a code for
- * another network is refused rather than pasted in. [readScan] reads the
- * whole payment request instead, as the send composer does.
+ * another network is refused rather than pasted in. [applyScan] takes the
+ * scanned payload instead where the page fills in a whole payment request, as
+ * the send composer does.
  *
  * The field takes the whole width, and Paste, Scan and Contacts sit under it
  * as buttons of one height, on one line while they fit: Paste filled, the
@@ -276,9 +280,10 @@ fun AddressEntryRow(
     ownWallets: List<OwnWalletRecipient> = emptyList(),
     isError: Boolean = false,
     supportingText: String? = null,
-    readScan: ((String) -> String)? = null,
+    applyScan: (suspend (payload: String) -> Unit)? = null,
 ) {
     val context = LocalContext.current
+    val scope = rememberCoroutineScope()
     var isScanning by remember { mutableStateOf(false) }
     var scanProblem by remember { mutableStateOf<String?>(null) }
     var showsContacts by remember { mutableStateOf(false) }
@@ -347,10 +352,13 @@ fun AddressEntryRow(
             onDismiss = { isScanning = false },
             onScan = { payload ->
                 isScanning = false
-                try {
-                    onTextChange(readScan?.invoke(payload) ?: readScannedAddress(chain, payload))
-                } catch (error: Exception) {
-                    scanProblem = userErrorMessage(error)
+                scope.launch {
+                    try {
+                        if (applyScan != null) applyScan(payload) else onTextChange(readScannedAddress(chain, payload))
+                    } catch (error: Exception) {
+                        error.rethrowIfCancellation()
+                        scanProblem = userErrorMessage(error)
+                    }
                 }
             },
             onUnavailable = {

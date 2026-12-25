@@ -6,6 +6,7 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -31,6 +32,7 @@ import com.precipite.spectra.components.SpectraHintText
 import com.precipite.spectra.components.SpectraLayout
 import com.precipite.spectra.components.SpectraValueRow
 import com.precipite.spectra.components.SpectraValueStyle
+import com.precipite.spectra.components.WalletPasswordField
 import com.precipite.spectra.components.groupedAddress
 import com.precipite.spectra.components.openExternalUrl
 import com.precipite.spectra.components.secondaryText
@@ -43,6 +45,7 @@ import com.precipite.spectra.models.localizedFailureReason
 import com.precipite.spectra.models.requiresPassword
 import com.precipite.spectra.send.BroadcastNodePicker
 import com.precipite.spectra.send.DiscardSendButton
+import com.precipite.spectra.send.FeeCeilingRow
 import com.precipite.spectra.send.SendStatusLabel
 import com.precipite.spectra.send.SubmissionResults
 import com.precipite.spectra.send.TransactionHashRow
@@ -68,8 +71,6 @@ import uniffi.spectra_core.displayAddress
 internal fun ColumnScope.StakingTransactionView(
     staking: StakingState,
     progress: SendProgress,
-    /** Whether signing waits for the registering wallet's password too. */
-    registrationRequiresPassword: Boolean,
     onSign: () -> Unit,
     onBroadcast: () -> Unit,
 ) {
@@ -84,7 +85,7 @@ internal fun ColumnScope.StakingTransactionView(
     // Typed in the page's field, before the action; the confirmation asks for nothing.
     val signPasswordMissing = (app.wallet(artifact.walletId)?.signing?.requiresPassword ?: true) &&
         staking.password.text.isEmpty() ||
-        registrationRequiresPassword && staking.registrationPassword.text.isEmpty()
+        progress.needsRegistrationPassword && staking.registrationPassword.text.isEmpty()
 
     ReviewCard(staking, artifact)
     StatusCard(progress)
@@ -209,6 +210,7 @@ private fun ReviewCard(staking: StakingState, artifact: SendArtifact) {
                             label = AppLocalization.string("Network Fee"),
                             value = app.amounts.reviewedNetworkFee(fee, artifact.chainId),
                         )
+                        FeeCeilingRow(fee.ceiling, artifact.chainId)
                     }
                     if (review.feeIsDeductedFromAmount) SpectraHintText(AppLocalization.string("staking.fee_deducted"))
                     review.refundableDeposit?.let {
@@ -234,9 +236,25 @@ private fun ReviewCard(staking: StakingState, artifact: SendArtifact) {
 }
 
 /**
- * A Bitcoin stake's terms: how long it locks, what unbonding costs, what a
- * slashing takes, and the Babylon Genesis wallet that registers it and what
- * that costs.
+ * The password of the wallet [walletId], which registers a stake on another
+ * network: typed apart from the staking wallet's, as each wallet has its own.
+ */
+@Composable
+internal fun RegistrationPasswordField(state: TextFieldState, walletId: String) {
+    WalletPasswordField(
+        state,
+        label = AppLocalization.format(
+            "staking.registration_password_format",
+            LocalAppState.current.wallet(walletId)?.name ?: walletId,
+        ),
+    )
+}
+
+/**
+ * A Bitcoin stake's terms: how long it locks, what unbonding costs, how many
+ * of the covenant committee sign for it, what a slashing takes, and the
+ * Babylon Genesis wallet that registers it and what that costs, unless
+ * Babylon already holds it.
  */
 @Composable
 private fun BitcoinStakeRows(artifact: SendArtifact, terms: BitcoinStakeTerms) {
@@ -254,6 +272,14 @@ private fun BitcoinStakeRows(artifact: SendArtifact, terms: BitcoinStakeTerms) {
         label = AppLocalization.string("staking.unbonding_fee"),
         value = AmountPresentation.exactAmount(terms.unbondingFee, artifact.chainId.coinSymbol),
     )
+    SpectraValueRow(
+        label = AppLocalization.string("staking.covenant_committee"),
+        value = AppLocalization.format(
+            "staking.covenant_quorum_format",
+            terms.covenantQuorum.toLong(),
+            terms.covenantMembers.toLong(),
+        ),
+    )
     terms.slashingRate.toBigDecimalOrNull()?.let { rate ->
         SpectraValueRow(
             label = AppLocalization.string("staking.slashing_rate"),
@@ -263,6 +289,14 @@ private fun BitcoinStakeRows(artifact: SendArtifact, terms: BitcoinStakeTerms) {
             }.format(rate),
         )
     }
+    SpectraValueRow(
+        label = AppLocalization.string("staking.slashed_amount"),
+        value = AmountPresentation.exactAmount(terms.slashedAmount, artifact.chainId.coinSymbol),
+    )
+    SpectraValueRow(
+        label = AppLocalization.string("staking.slashing_fee"),
+        value = AmountPresentation.exactAmount(terms.slashingFee, artifact.chainId.coinSymbol),
+    )
     artifact.staking?.registrationWalletId?.let { app.wallet(it)?.name }?.let {
         SpectraValueRow(label = AppLocalization.string("staking.registration_wallet"), value = it)
     }
@@ -271,11 +305,15 @@ private fun BitcoinStakeRows(artifact: SendArtifact, terms: BitcoinStakeTerms) {
         value = terms.registrationAddress,
         style = SpectraValueStyle.Identifier,
     )
-    SpectraValueRow(
-        label = AppLocalization.string("staking.registration_fee"),
-        value = AmountPresentation.exactAmount(terms.registrationFee, registration.coinSymbol),
-    )
-    SpectraHintText(AppLocalization.string("staking.registration_explanation"))
+    if (terms.registrationFee == "0") {
+        SpectraHintText(AppLocalization.string("staking.already_registered"))
+    } else {
+        SpectraValueRow(
+            label = AppLocalization.string("staking.registration_fee"),
+            value = AmountPresentation.exactAmount(terms.registrationFee, registration.coinSymbol),
+        )
+        SpectraHintText(AppLocalization.string("staking.registration_explanation"))
+    }
 }
 
 @Composable

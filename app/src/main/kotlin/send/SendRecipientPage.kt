@@ -1,6 +1,5 @@
 package com.precipite.spectra.send
 
-import android.icu.text.ListFormatter
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -33,6 +32,7 @@ import com.precipite.spectra.components.SpectraLayout
 import com.precipite.spectra.components.SpectraLoadingRow
 import com.precipite.spectra.components.secondaryText
 import com.precipite.spectra.models.AppLocalization
+import com.precipite.spectra.models.formattedAndList
 import uniffi.spectra_core.OwnWalletRecipient
 import uniffi.spectra_core.paymentMemoKinds
 
@@ -75,7 +75,7 @@ internal fun SendRecipientPage() {
                     chain = coin.chainId,
                     contacts = presentation.addressBookEntries,
                     ownWallets = ownWallets,
-                    readScan = flow::applyScannedPayment,
+                    applyScan = flow::applyScannedPayment,
                 )
                 val kinds = remember(coin.chainId) { paymentMemoKinds(coin.chainId) }
                 if (kinds.isNotEmpty()) {
@@ -85,6 +85,7 @@ internal fun SendRecipientPage() {
                         onKindChange = { flow.memoKind = it },
                         text = flow.memoText,
                         onTextChange = { flow.memoText = it },
+                        readOnly = flow.memoIsLocked,
                     )
                 }
             }
@@ -161,7 +162,6 @@ private fun RecipientMessages(presentation: SendComposerPresentation) {
  */
 private fun scanNotice(flow: SendFlowState, presentation: SendComposerPresentation): String? {
     val payment = flow.scannedPayment ?: return null
-    if (payment.address != flow.address) return null
     val filled = mutableListOf<String>()
     val amount = payment.amount
     val coin = presentation.selectedCoin
@@ -174,6 +174,3 @@ private fun scanNotice(flow: SendFlowState, presentation: SendComposerPresentati
     if (filled.isEmpty()) return null
     return AppLocalization.format("scan.filled_format", formattedAndList(filled))
 }
-
-internal fun formattedAndList(items: List<String>): String =
-    ListFormatter.getInstance(AppLocalization.locale).format(items)

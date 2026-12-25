@@ -43,6 +43,8 @@ import com.precipite.spectra.components.SpectraDivider
 import com.precipite.spectra.components.SpectraHintText
 import com.precipite.spectra.components.SpectraLabel
 import com.precipite.spectra.components.SpectraLayout
+import com.precipite.spectra.components.SpectraValueRow
+import com.precipite.spectra.components.SpectraValueStyle
 import com.precipite.spectra.components.groupedAddress
 import com.precipite.spectra.components.secondaryText
 import com.precipite.spectra.models.AmountPresentation
@@ -54,6 +56,7 @@ import uniffi.spectra_core.SendNextStep
 import uniffi.spectra_core.SendProgress
 import uniffi.spectra_core.SendStatus
 import uniffi.spectra_core.SubmissionOutcome
+import uniffi.spectra_core.WalletOperation
 
 // The parts of a staged transaction's page that a send, a staking action and
 // a wallet tool share: where it stands, the nodes it goes to and what they
@@ -155,6 +158,10 @@ fun sendSigningConfirmationMessage(artifact: SendArtifact, amounts: AmountPresen
     lines += "${AmountPresentation.exactAmount(artifact.amount, artifact.symbol)} · ${artifact.chainId.displayName}"
     artifact.review.networkFee?.let { fee ->
         lines += AppLocalization.format("Network Fee: %@", amounts.reviewedNetworkFee(fee, artifact.chainId))
+        fee.ceiling?.let {
+            lines += AppLocalization.string("Most it can cost")
+            lines += amounts.formattedNetworkFee(it, artifact.chainId)
+        }
     }
     lines += listOf(AppLocalization.string("Recipient"), artifact.recipient)
     if (artifact.additionalPayments.isNotEmpty()) {
@@ -173,6 +180,13 @@ fun sendSigningConfirmationMessage(artifact: SendArtifact, amounts: AmountPresen
 }
 
 // ── Shared views ────────────────────────────────────────────────────────
+
+/** The inscription or rune a cancel returns to the wallet with the coins holding it, by its id. */
+@Composable
+internal fun ReturnedAssetRow(artifact: SendArtifact) {
+    val asset = (artifact.operation as? WalletOperation.ReplaceTransaction)?.asset ?: return
+    SpectraValueRow(label = AppLocalization.string("Returns"), value = asset, style = SpectraValueStyle.Identifier)
+}
 
 /** A staged transaction's status on one line. */
 @Composable

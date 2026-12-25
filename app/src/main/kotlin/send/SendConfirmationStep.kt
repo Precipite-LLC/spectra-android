@@ -59,7 +59,15 @@ internal fun SendConfirmationStep() {
                 flow.sendOptions?.let { FurtherRecipientRows(selectedCoin.chainId, selectedCoin.symbol, it.additionalPayments) }
                 SpectraDivider()
                 val fee = networkFeeText(app, confirmedQuote)
-                SendCostRows(fee = fee, total = totalText(app, confirmedQuote, fee))
+                SendCostRows(
+                    fee = fee,
+                    // Only beside the fee it was quoted with.
+                    ceiling = confirmedQuote?.preview?.feeCeiling?.takeIf {
+                        !flow.isPreparingPreview && flow.previewError == null && flow.sendOptions == null
+                    },
+                    chain = selectedCoin.chainId,
+                    total = totalText(app, confirmedQuote, fee),
+                )
                 val previewError = flow.previewError
                 val refusal = app.sendAmountRefusal
                 if (previewError != null) {

@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -22,6 +23,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,7 +44,9 @@ import com.precipite.spectra.components.BadgeKind
 import com.precipite.spectra.components.CoinBadge
 import com.precipite.spectra.components.FlowPageHeading
 import com.precipite.spectra.components.SpectraCard
+import com.precipite.spectra.components.SpectraColors
 import com.precipite.spectra.components.SpectraDivider
+import com.precipite.spectra.components.SpectraLabel
 import com.precipite.spectra.components.SpectraLayout
 import com.precipite.spectra.components.SpectraRowGroup
 import com.precipite.spectra.components.SpectraRowSection
@@ -59,10 +63,14 @@ import com.precipite.spectra.models.family
 import com.precipite.spectra.models.familyName
 import com.precipite.spectra.models.formatRelativeTime
 import com.precipite.spectra.models.nativeChainBadge
+import com.precipite.spectra.models.title
 import uniffi.spectra_core.AssetHolding
 import uniffi.spectra_core.CatalogColor
 import uniffi.spectra_core.SendArtifact
+import uniffi.spectra_core.SendProgress
 import uniffi.spectra_core.SendStage
+import uniffi.spectra_core.StoredSends
+import uniffi.spectra_core.UnreadableSend
 
 private val AssetBadgeSize = 40.dp
 
@@ -199,26 +207,74 @@ private fun AssetRow(app: AppState, coin: AssetHolding, isSelected: Boolean) {
 }
 
 /**
- * A built or signed send that survived, as the first page offers it back:
- * what it moves, on which network, to whom, and which stage it is waiting in.
+ * Every transaction core has stored, as the first page offers it back: what
+ * it does, what it moves, on which network, to whom, and which stage it is
+ * waiting in; then those core cannot read, which can only be discarded.
  */
 @Composable
-internal fun SavedSendList(artifacts: List<SendArtifact>, onResume: (SendArtifact) -> Unit) {
+internal fun StoredSendList(
+    stored: StoredSends,
+    isBusy: Boolean,
+    onResume: (SendArtifact) -> Unit,
+    onDiscard: (id: String) -> Unit,
+) {
     val app = LocalAppState.current
     SpectraCard {
-        artifacts.forEachIndexed { index, artifact ->
+        stored.sends.forEachIndexed { index, progress ->
             if (index > 0) SpectraDivider(startInset = SpectraLayout.rowHorizontal + 28.dp + SpectraLayout.Space.m)
-            SavedSendRow(
-                artifact = artifact,
-                walletName = app.wallet(artifact.walletId)?.name,
-                onClick = { onResume(artifact) },
+            StoredSendRow(
+                progress = progress,
+                walletName = app.wallet(progress.artifact.walletId)?.name,
+                onClick = { onResume(progress.artifact) },
             )
+        }
+        stored.unreadable.forEachIndexed { index, send ->
+            if (index > 0 || stored.sends.isNotEmpty()) SpectraDivider(startInset = SpectraLayout.rowHorizontal)
+            UnreadableSendRow(send, isBusy) { onDiscard(send.id) }
         }
     }
 }
 
+/**
+ * A stored transaction core cannot read: on which network, where that is
+ * known, what it still holds, and Discard, or why it cannot be yet.
+ */
 @Composable
-private fun SavedSendRow(artifact: SendArtifact, walletName: String?, onClick: () -> Unit) {
+private fun UnreadableSendRow(send: UnreadableSend, isBusy: Boolean, onDiscard: () -> Unit) {
+    var isConfirming by rememberSaveable(send.id) { mutableStateOf(false) }
+    Column(
+        modifier = Modifier.fillMaxWidth().spectraRowPadding(),
+        verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.xs),
+    ) {
+        send.chainId?.let {
+            Text(it.displayName, style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold))
+        }
+        SpectraLabel(
+            text = AppLocalization.string("This transaction cannot be read on this device, so it cannot be signed or sent."),
+            icon = Icons.Outlined.WarningAmber,
+            color = SpectraColors.semantic.warning,
+        )
+        listOfNotNull(
+            if (send.holdsReservations) AppLocalization.string("It holds funds or a nonce until it is discarded.") else null,
+            if (send.canDiscard) null else AppLocalization.string("It may be on the network, so it cannot be discarded yet."),
+        ).forEach { Text(it, style = MaterialTheme.typography.bodySmall, color = secondaryText) }
+        if (send.canDiscard) DiscardButton(enabled = !isBusy) { isConfirming = true }
+    }
+    if (isConfirming) {
+        DiscardDialog(
+            // Whether it was signed cannot be read, so it is taken to be.
+            message = AppLocalization.string(
+                "This deletes the transaction and frees the coins or nonce it reserves. A copy of the signed transaction kept elsewhere stays valid and can still be sent.",
+            ),
+            onDismiss = { isConfirming = false },
+            onDiscard = onDiscard,
+        )
+    }
+}
+
+@Composable
+private fun StoredSendRow(progress: SendProgress, walletName: String?, onClick: () -> Unit) {
+    val artifact = progress.artifact
     val stageText = AppLocalization.string(
         when {
             artifact.stage == SendStage.PREPARED -> "Ready to sign"
@@ -236,8 +292,12 @@ private fun SavedSendRow(artifact: SendArtifact, walletName: String?, onClick: (
         CoinBadge(badge?.artworkName, artifact.symbol, badge?.color ?: secondaryText, size = 28.dp, kind = BadgeKind.CHAIN)
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.xxs)) {
             Text(
+                progress.kind.title(artifact.symbol),
+                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+            )
+            Text(
                 AmountPresentation.exactAmount(artifact.amount, artifact.symbol),
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum"),
+                style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
             )
             Text(chain.displayName, style = MaterialTheme.typography.bodySmall, color = secondaryText, maxLines = 1)
             if (walletName != null) {

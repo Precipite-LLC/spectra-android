@@ -436,6 +436,13 @@ private fun MultisigOutputRow(output: MultisigOutput, chain: Chain) {
                 IdentifierText(it, style = MaterialTheme.typography.labelSmall, maxLines = 2)
             }
         }
+        output.expiresAt?.let {
+            Text(
+                AppLocalization.format("Allowed until %@", formatUnixDate(it.toDouble())),
+                style = MaterialTheme.typography.bodySmall,
+                color = secondaryText,
+            )
+        }
         output.warnings.forEach { MultisigNotice(it.localizedText) }
     }
 }
@@ -586,6 +593,13 @@ internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSess
             session.outputs.forEach { MultisigOutputRow(it, session.chain) }
             if (session.fee != "0") {
                 SpectraValueRow(label = AppLocalization.string("Network Fee"), value = amount(session.fee))
+            }
+            session.attached?.let {
+                Text(
+                    AppLocalization.format("Attached by the signer: %@, with the network fee on top", amount(it)),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = secondaryText,
+                )
             }
             session.warningMessages.forEach { MultisigNotice(it) }
             session.deposit?.let {

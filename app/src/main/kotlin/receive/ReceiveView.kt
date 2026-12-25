@@ -54,6 +54,7 @@ import androidx.compose.ui.unit.dp
 import com.precipite.spectra.app.AppState
 import com.precipite.spectra.app.LocalAppState
 import com.precipite.spectra.app.readOrNull
+import com.precipite.spectra.app.rethrowIfCancellation
 import com.precipite.spectra.components.BadgeKind
 import com.precipite.spectra.components.CoinBadge
 import com.precipite.spectra.components.CopyButton
@@ -86,16 +87,22 @@ import com.precipite.spectra.models.userErrorMessage
 import com.precipite.spectra.send.SendPaymentMemoField
 import com.precipite.spectra.wallets.WalletCardPresentation
 import com.precipite.spectra.wallets.WalletCardView
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import uniffi.spectra_core.AccountReserve
 import uniffi.spectra_core.Chain
 import uniffi.spectra_core.PaymentMemo
 import uniffi.spectra_core.PaymentMemoKind
+import uniffi.spectra_core.PaymentRequest
 import uniffi.spectra_core.WalletState
 import uniffi.spectra_core.displayAddress
 import uniffi.spectra_core.paymentMemoKinds
-import uniffi.spectra_core.paymentRequestUri
 import uniffi.spectra_core.paymentRequestsSupported
+
+/** What a payment code asks for, as the page has it now. */
+private data class AskedPayment(val walletId: String, val chain: Chain, val amount: String?, val memo: PaymentMemo?)
+
+private const val REQUEST_DEBOUNCE_MILLIS = 350L
 
 /** The side of the code, and of what stands in for it while the address is read. */
 private val QrCodeSize = 216.dp
@@ -173,18 +180,18 @@ internal fun ReceiveAddressPage() {
 
     val selectedWallet = app.receiveEnabledWallets.firstOrNull { it.id == flow.walletId }
     val selectedCoin = app.selectedReceiveCoin(flow.walletId)
-    // The address as it is shown, copied, shared and encoded: core's display
-    // form, an EVM address in its checksummed case.
-    val address: String? = run {
+    // The wallet's address as it is shown: core's display form, an EVM
+    // address in its checksummed case.
+    val ownAddress: String? = run {
         val resolved = flow.resolvedAddress.trim()
         val chain = selectedCoin?.chainId ?: selectedWallet?.chainId
         if (resolved.isEmpty() || flow.isResolving || chain == null) null else displayAddress(chain, resolved)
     }
-    // Core's payment code for the amount asked, or why it cannot be one.
-    // `null` while nothing is asked: the code is then the address.
-    val paymentRequest: Result<String>? = run {
+    // What the sender is asked for; `null` while nothing is: the code is
+    // then the address.
+    val asked: AskedPayment? = run {
         val chain = selectedCoin?.chainId
-        if (!isRequestingAmount || address == null || chain == null) return@run null
+        if (!isRequestingAmount || ownAddress == null || chain == null) return@run null
         val amount = AmountPresentation.canonicalDecimalInput(requestedAmount)
         val memoText = requestMemo.trim()
         if (amount.isEmpty() && memoText.isEmpty()) return@run null
@@ -194,11 +201,32 @@ internal fun ReceiveAddressPage() {
         } else {
             PaymentMemo(requestMemoKind?.takeIf { it in kinds } ?: kinds.first(), memoText)
         }
-        runCatching { paymentRequestUri(chain, address, amount.ifEmpty { null }, memo) }
+        AskedPayment(flow.walletId, chain, amount.ifEmpty { null }, memo)
     }
+    // Core's payment code for it, or why it cannot be one, kept with what it
+    // answers: an old code never stands beside a new amount. Asked once
+    // typing pauses.
+    var answered by remember { mutableStateOf<Pair<AskedPayment, Result<PaymentRequest>>?>(null) }
+    LaunchedEffect(asked) {
+        answered = null
+        if (asked == null) return@LaunchedEffect
+        delay(REQUEST_DEBOUNCE_MILLIS)
+        val result = try {
+            Result.success(app.bridge.ready().walletPaymentRequest(asked.walletId, asked.chain, asked.amount, asked.memo))
+        } catch (error: Exception) {
+            error.rethrowIfCancellation()
+            Result.failure(error)
+        }
+        answered = asked to result
+    }
+    val paymentRequest = answered?.takeIf { it.first == asked }?.second
     val request = paymentRequest?.getOrNull()
+    // The address shown and copied: a request's own, so the text and the code
+    // name the same one.
+    val address = request?.address ?: ownAddress
     // What the code holds: the request when one is asked, else the address.
-    val encoded = request ?: address
+    // Nothing while core makes the request.
+    val encoded = if (asked != null && paymentRequest == null) null else request?.uri ?: address
 
     // The page may leave with the flow's first page — a tab returned to its
     // root takes both — so it reports leaving too.
@@ -265,7 +293,7 @@ internal fun ReceiveAddressPage() {
             )
             OutlinedButton(
                 onClick = { encoded?.let { viewScope.launch { shareQRCode(context, it) } } },
-                enabled = address != null,
+                enabled = encoded != null,
                 modifier = Modifier.weight(1f).heightIn(min = 48.dp),
             ) {
                 Icon(Icons.Outlined.Share, contentDescription = null, modifier = Modifier.size(18.dp))

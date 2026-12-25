@@ -21,6 +21,7 @@ import com.precipite.spectra.models.AppLocalization
 import com.precipite.spectra.models.coinSymbol
 import com.precipite.spectra.models.displayName
 import com.precipite.spectra.send.FurtherRecipientRows
+import com.precipite.spectra.send.ReturnedAssetRow
 import uniffi.spectra_core.SendArtifact
 import uniffi.spectra_core.UnspentOutput
 import uniffi.spectra_core.WalletState
@@ -134,9 +135,12 @@ private fun FeeRateField(title: String, value: String, onValueChange: (String) -
     )
 }
 
-/** Whom the built transaction pays, and how much: the first recipient, then any after it. */
+/**
+ * Whom the built transaction pays, and how much: the first recipient, then
+ * any after it; and what a cancel returns to the wallet beside its coins.
+ */
 @Composable
-private fun BuiltPaymentSummary(artifact: SendArtifact) {
+internal fun BuiltPaymentSummary(artifact: SendArtifact) {
     ToolSection {
         IdentifierValueRow(AppLocalization.string("To"), displayAddress(artifact.chainId, artifact.recipient))
         SpectraValueRow(
@@ -144,5 +148,6 @@ private fun BuiltPaymentSummary(artifact: SendArtifact) {
             value = AmountPresentation.exactAmount(artifact.amount, artifact.symbol),
         )
         FurtherRecipientRows(artifact.chainId, artifact.symbol, artifact.additionalPayments)
+        ReturnedAssetRow(artifact)
     }
 }

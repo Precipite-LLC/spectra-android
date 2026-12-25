@@ -142,10 +142,10 @@ internal class StakingState(
         // its vote goes.
         validatorId = if (action == StakingAction.DELEGATE_VOTE) "" else position.validatorIdentifier
         positionId = position.id
-        val units = if (action == StakingAction.WITHDRAW) {
-            position.withdrawableAmountSmallestUnit
-        } else {
-            position.stakedAmountSmallestUnit
+        val units = when (action) {
+            StakingAction.WITHDRAW -> position.withdrawableAmountSmallestUnit
+            StakingAction.UNSTAKE -> position.unstakableAmountSmallestUnit ?: position.stakedAmountSmallestUnit
+            else -> position.stakedAmountSmallestUnit
         }
         amount = if (stakingInputRules(chain, action).amountAllowed) {
             formatNativeAmount(chain, units)?.let { AmountPresentation.decimalFieldText(it) } ?: ""
@@ -301,9 +301,8 @@ internal class StakingState(
         val wallet = walletId
         val requiresPassword = app.wallet(session.artifact?.walletId ?: wallet)?.signing?.requiresPassword ?: true
         val suppliedPassword = if (requiresPassword) password.text.toString() else null
-        val suppliedRegistrationPassword = registeringWalletId?.let {
-            if (app.wallet(it)?.signing?.requiresPassword ?: true) registrationPassword.text.toString() else null
-        }
+        val suppliedRegistrationPassword = registrationPassword.text.toString()
+            .takeIf { session.progress?.needsRegistrationPassword == true }
         try {
             when (val operation = request.operation) {
                 Operation.Positions -> {

@@ -67,6 +67,7 @@ import com.precipite.spectra.components.SpectraPage
 import com.precipite.spectra.components.WalletPasswordField
 import com.precipite.spectra.components.secondaryText
 import com.precipite.spectra.models.AppLocalization
+import com.precipite.spectra.staking.RegistrationPasswordField
 import kotlinx.coroutines.launch
 import uniffi.spectra_core.AssetHolding
 import uniffi.spectra_core.SendNextStep
@@ -101,11 +102,16 @@ internal fun SendScreen() {
     // Never saved with the page's state: typed on the page for the signing
     // step only, and cleared when that step leaves the screen.
     val walletPassword = remember { TextFieldState() }
+    // The password of the wallet that registers a resumed Bitcoin stake.
+    val registrationPassword = remember { TextFieldState() }
 
     val selectedCoin = app.availableSendCoins(flow.walletId).firstOrNull { it.id == flow.holdingKey }
     val isSendBusy = session.isBusy || flow.isPreparingPreview
     // Core's next step for the staged send; none until one is built.
     val nextStep = session.progress?.next
+    // Whether every password signing the staged send takes is in.
+    val passwordsAreTyped = (!app.stagedSendRequiresPassword || walletPassword.text.isNotBlank()) &&
+        (session.progress?.needsRegistrationPassword != true || registrationPassword.text.isNotBlank())
     // A step to go back to: none on the first page, and none once the
     // transaction has gone to a node.
     val canStepBack = currentStep != SendFlowStep.FROM && session.artifact?.attempts?.isEmpty() != false
@@ -170,7 +176,7 @@ internal fun SendScreen() {
 
     BackHandler(enabled = canStepBack) { goBack() }
     LaunchedEffect(currentStep) {
-        if (currentStep == SendFlowStep.FROM) flow.loadSavedArtifacts()
+        if (currentStep == SendFlowStep.FROM) flow.loadStoredSends()
     }
     // Off screen is not closed: a recreated activity (a rotation, a theme
     // change) composes the page again on the step it was on, and a broadcast
@@ -179,6 +185,7 @@ internal fun SendScreen() {
     DisposableEffect(Unit) {
         onDispose {
             walletPassword.clearText()
+            registrationPassword.clearText()
             app.sendFlowLeftScreen()
         }
     }
@@ -204,7 +211,7 @@ internal fun SendScreen() {
                         currentStep = currentStep,
                         selectedCoin = selectedCoin,
                         isSendBusy = isSendBusy,
-                        passwordIsTyped = walletPassword.text.isNotBlank(),
+                        passwordsAreTyped = passwordsAreTyped,
                         onRebroadcast = ::startBroadcast,
                         onPrimary = ::handlePrimaryAction,
                     )
@@ -228,17 +235,28 @@ internal fun SendScreen() {
             Column(verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.m)) {
                 when (step) {
                     SendFlowStep.FROM -> {
-                        SendFromPage()
-                        if (flow.savedArtifacts.isNotEmpty()) {
-                            SpectraDisclosure(title = AppLocalization.string("Resume a transaction")) {
-                                SavedSendList(flow.savedArtifacts) { artifact ->
-                                    viewScope.launch {
-                                        if (flow.resume(artifact.id)) {
-                                            isShowingResumedSend = true
-                                            go(SendFlowStep.CONFIRM)
+                        // With no wallet that can send, the stored sends are
+                        // all there is to act on.
+                        val canCompose = app.sendEnabledWallets.isNotEmpty()
+                        if (canCompose) SendFromPage()
+                        if (!flow.storedSends.isEmpty) {
+                            SpectraDisclosure(
+                                title = AppLocalization.string("Resume a transaction"),
+                                initiallyExpanded = !canCompose,
+                            ) {
+                                StoredSendList(
+                                    stored = flow.storedSends,
+                                    isBusy = isSendBusy,
+                                    onResume = { artifact ->
+                                        viewScope.launch {
+                                            if (flow.resume(artifact.id)) {
+                                                isShowingResumedSend = true
+                                                go(SendFlowStep.CONFIRM)
+                                            }
                                         }
-                                    }
-                                }
+                                    },
+                                    onDiscard = { id -> app.scope.launch { app.discardUnreadableSend(id) } },
+                                )
                             }
                         }
                     }
@@ -252,6 +270,11 @@ internal fun SendScreen() {
                             if (progress.next == SendNextStep.SIGN && app.stagedSendRequiresPassword) {
                                 DisposableEffect(Unit) { onDispose { walletPassword.clearText() } }
                                 SpectraDetailCard { WalletPasswordField(walletPassword) }
+                            }
+                            val registering = progress.artifact.staking?.registrationWalletId
+                            if (progress.needsRegistrationPassword && registering != null) {
+                                DisposableEffect(Unit) { onDispose { registrationPassword.clearText() } }
+                                SpectraDetailCard { RegistrationPasswordField(registrationPassword, registering) }
                             }
                             DiscardSendButton(progress, isBusy = isSendBusy, onDiscard = ::startDiscard)
                         } else {
@@ -269,12 +292,15 @@ internal fun SendScreen() {
             onCancel = { flow.isShowingHighRiskConfirmation = false },
             onSign = {
                 val password = if (app.stagedSendRequiresPassword) walletPassword.text.toString() else null
+                val registration = registrationPassword.text.toString()
+                    .takeIf { session.progress?.needsRegistrationPassword == true }
                 walletPassword.clearText()
+                registrationPassword.clearText()
                 flow.isShowingHighRiskConfirmation = false
                 val request = session.id
                 app.scope.launch {
                     if (!session.isCurrent(request)) return@launch
-                    app.confirmSigning(password)
+                    app.confirmSigning(password, registration)
                 }
             },
         )
@@ -351,7 +377,7 @@ private fun RowScope.FlowBottomBar(
     currentStep: SendFlowStep,
     selectedCoin: AssetHolding?,
     isSendBusy: Boolean,
-    passwordIsTyped: Boolean,
+    passwordsAreTyped: Boolean,
     onRebroadcast: () -> Unit,
     onPrimary: () -> Unit,
 ) {
@@ -383,7 +409,7 @@ private fun RowScope.FlowBottomBar(
     val showsProgress = currentStep == SendFlowStep.CONFIRM && isSendBusy
     Button(
         onClick = onPrimary,
-        enabled = canUsePrimaryAction(app, currentStep, selectedCoin, isSendBusy, passwordIsTyped),
+        enabled = canUsePrimaryAction(app, currentStep, selectedCoin, isSendBusy, passwordsAreTyped),
         modifier = Modifier.weight(1f).heightIn(min = 48.dp),
     ) {
         if (showsProgress) {
@@ -401,7 +427,7 @@ private fun canUsePrimaryAction(
     currentStep: SendFlowStep,
     selectedCoin: AssetHolding?,
     isSendBusy: Boolean,
-    passwordIsTyped: Boolean,
+    passwordsAreTyped: Boolean,
 ): Boolean {
     val flow = app.sendFlow
     return when (currentStep) {
@@ -415,7 +441,7 @@ private fun canUsePrimaryAction(
                 return when (progress.next) {
                     SendNextStep.BROADCAST -> flow.session.selectedEndpoints.isNotEmpty()
                     SendNextStep.REBROADCAST -> flow.session.selectedEndpoints.isNotEmpty() && progress.canRebroadcast
-                    SendNextStep.SIGN -> !app.stagedSendRequiresPassword || passwordIsTyped
+                    SendNextStep.SIGN -> passwordsAreTyped
                     SendNextStep.DONE -> true
                 }
             }

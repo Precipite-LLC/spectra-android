@@ -93,7 +93,10 @@ internal fun WalletStakingView(wallet: WalletState) {
         app.wallets.filter { it.chainId == network && !it.signing.isWatchOnly }
     }.orEmpty()
     val registering = staking.registeringWalletId
-    val registrationRequiresPassword = registering != null && (app.wallet(registering)?.signing?.requiresPassword ?: true)
+    // Core says whether signing the transaction under review takes it; until
+    // there is one, the wallet chosen for the next does.
+    val registrationRequiresPassword = staking.session.progress?.needsRegistrationPassword
+        ?: (registering != null && (app.wallet(registering)?.signing?.requiresPassword ?: true))
 
     LaunchedEffect(staking, staking.listAction) { staking.loadValidators() }
     LaunchedEffect(staking.walletId) { staking.loadWalletData() }
@@ -128,16 +131,8 @@ internal fun WalletStakingView(wallet: WalletState) {
             }
         }
         if (registrationRequiresPassword && registering != null) {
-            // The registering wallet's password, typed apart from this
-            // wallet's: each wallet has its own.
             SpectraDetailCard {
-                WalletPasswordField(
-                    staking.registrationPassword,
-                    label = AppLocalization.format(
-                        "staking.registration_password_format",
-                        app.wallet(registering)?.name ?: registering,
-                    ),
-                )
+                RegistrationPasswordField(staking.registrationPassword, registering)
                 SpectraHintText(AppLocalization.string("staking.password_once"))
             }
         }
@@ -147,7 +142,6 @@ internal fun WalletStakingView(wallet: WalletState) {
                 StakingTransactionView(
                     staking = staking,
                     progress = progress,
-                    registrationRequiresPassword = registrationRequiresPassword,
                     onSign = { confirmsSigning = true },
                     onBroadcast = { confirmsBroadcast = true },
                 )

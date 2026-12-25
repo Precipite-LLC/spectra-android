@@ -42,6 +42,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -85,6 +86,8 @@ import com.precipite.spectra.models.formatNumber
 import com.precipite.spectra.models.formatPercent
 import com.precipite.spectra.receive.beginReceive
 import com.precipite.spectra.send.beginSend
+import com.precipite.spectra.send.canBeginSend
+import com.precipite.spectra.send.sendEnabledWallets
 import com.precipite.spectra.wallets.WalletCardPresentation
 import com.precipite.spectra.wallets.WalletCardView
 import uniffi.spectra_core.DashboardAssetGroup
@@ -345,10 +348,12 @@ private fun DashboardWelcomeCard() {
 
 @Composable
 private fun DashboardActionButtons(app: AppState) {
-    val canSend = app.walletDerivedCache.sendEnabledWallets.isNotEmpty()
+    // With no wallet that can send, Send still opens what core has stored.
+    val noWalletSends = app.sendEnabledWallets.isEmpty()
+    LaunchedEffect(noWalletSends) { if (noWalletSends) app.sendFlow.loadStoredSends() }
     val canReceive = app.walletDerivedCache.receiveEnabledWallets.isNotEmpty()
     MoveButtons(
-        canSend = canSend,
+        canSend = app.canBeginSend,
         canReceive = canReceive,
         onSend = { app.beginSend() },
         onReceive = { app.beginReceive() },

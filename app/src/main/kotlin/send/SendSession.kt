@@ -9,7 +9,6 @@ import com.precipite.spectra.app.runToCompletion
 import com.precipite.spectra.models.userErrorMessage
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
-import uniffi.spectra_core.Chain
 import uniffi.spectra_core.SendArtifact
 import uniffi.spectra_core.SendNextStep
 import uniffi.spectra_core.SendProgress
@@ -81,7 +80,7 @@ class SendSession(private val readProgress: suspend (SendArtifact) -> SendProgre
     suspend fun load(
         operation: Operation,
         prepare: suspend () -> SendArtifact,
-        loadEndpoints: suspend (Chain) -> List<String>,
+        loadEndpoints: suspend (id: String) -> List<String>,
     ): Boolean {
         if (this.operation != null) return false
         val request = id
@@ -91,7 +90,7 @@ class SendSession(private val readProgress: suspend (SendArtifact) -> SendProgre
             if (!isCurrent(request)) return false
             val progress = readProgress(prepared)
             if (!isCurrent(request)) return false
-            val choices = loadEndpoints(prepared.chainId)
+            val choices = loadEndpoints(prepared.id)
             if (!isCurrent(request)) return false
             this.progress = progress
             endpoints = choices

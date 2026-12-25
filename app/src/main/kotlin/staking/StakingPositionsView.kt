@@ -122,6 +122,9 @@ private fun PositionRow(staking: StakingState, position: StakingPosition, canSig
             value = amount(position.stakedAmountSmallestUnit),
             isHidden = hidesBalances,
         )
+        position.unstakableAmountSmallestUnit?.let {
+            SpectraValueRow(label = AppLocalization.string("Can unstake now"), value = amount(it), isHidden = hidesBalances)
+        }
         SpectraValueRow(
             label = AppLocalization.string("staking.unbonding_balance"),
             value = amount(position.unbondingAmountSmallestUnit),

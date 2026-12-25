@@ -24,7 +24,7 @@ class SafeExecutionRouteTest {
         id = "session", walletId = "safe", chain = Chain.ETHEREUM, scheme = MultisigScheme.SAFE, createdAt = null,
         problem = null, notice = null, takesSignatures = true, transactionId = "0xhash", reviewDigest = "digest",
         threshold = 1uL, signers = emptyList(), signedWeight = 1uL, inputs = emptyList(), outputs = emptyList(),
-        fee = "0", warnings = emptyList(), deposit = null, sequence = "7", expiresAt = null, expiresAtHeight = null,
+        fee = "0", warnings = emptyList(), deposit = null, attached = null, sequence = "7", expiresAt = null, expiresAtHeight = null,
         complete = true, data = "", submittedTxid = null,
     )
     private val built = SendArtifact(

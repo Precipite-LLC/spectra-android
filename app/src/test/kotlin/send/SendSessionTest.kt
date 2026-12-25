@@ -19,6 +19,7 @@ import uniffi.spectra_core.SendNextStep
 import uniffi.spectra_core.SendProgress
 import uniffi.spectra_core.SendStage
 import uniffi.spectra_core.SendStatus
+import uniffi.spectra_core.TransactionKind
 
 /** A staged transaction is discarded only while nothing was submitted of it, and never while it is being submitted. */
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -37,6 +38,7 @@ class SendSessionTest {
         status = if (artifact.stage == SendStage.SIGNED) SendStatus.SIGNED else SendStatus.AWAITING_SIGNATURE,
         next = if (artifact.stage == SendStage.SIGNED) SendNextStep.BROADCAST else SendNextStep.SIGN,
         canRebroadcast = false, canRepair = false, canRecheck = false, canDiscard = canDiscard,
+        kind = TransactionKind.SEND, needsRegistrationPassword = false,
     )
 
     /** A session on [staged], as core reads it. */

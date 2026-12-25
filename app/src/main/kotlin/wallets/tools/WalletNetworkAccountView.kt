@@ -148,6 +148,9 @@ private fun NetworkAccountContent(chain: Chain, account: NetworkAccount, symbol:
                     value = exact(account.objectReserve),
                 )
                 SpectraValueRow(label = AppLocalization.string("Total Reserve"), value = exact(account.totalReserve))
+                account.offersSell?.let {
+                    SpectraValueRow(label = AppLocalization.string("Held by open offers"), value = exact(it), isHidden = hidesBalances)
+                }
                 SpectraValueRow(label = AppLocalization.string("Spendable"), value = exact(account.spendable), isHidden = hidesBalances)
             }
         }

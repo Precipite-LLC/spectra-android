@@ -13,7 +13,7 @@ import uniffi.spectra_core.WalletState
 /**
  * A wallet's tool pages, one per tool action, and the pages they open: each
  * transaction a tool builds, a multisig session, and the dapp browser. A
- * pending Bitcoin send's replacement opens from its transaction's page.
+ * pending send's replacement opens from its transaction's page.
  */
 fun EntryProviderScope<Route>.walletToolsEntries() {
     entry<Routes.WalletTool> { route ->
@@ -51,6 +51,10 @@ fun EntryProviderScope<Route>.walletToolsEntries() {
     entry<BitcoinReplacementRoute> { route ->
         val title = AppLocalization.string(if (route.cancel) "Cancel This Transaction" else "Speed Up This Transaction")
         WithWallet(route.walletId, title) { BitcoinReplacementView(it, route) }
+    }
+    entry<SendReplacementRoute> { route ->
+        val title = AppLocalization.string(if (route.cancel) "Cancel This Transaction" else "Speed Up This Transaction")
+        WithWallet(route.pending.walletId, title) { SendReplacementView(it, route) }
     }
     entry<ChildPaysForParentRoute> { route ->
         WithWallet(route.walletId, AppLocalization.string("Speed Up With a Child Transaction")) {
