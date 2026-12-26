@@ -13,6 +13,7 @@ import androidx.compose.material.icons.outlined.Apps
 import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material.icons.outlined.CardGiftcard
 import androidx.compose.material.icons.outlined.Collections
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Draw
@@ -79,6 +80,7 @@ val WalletAction.title: String
             WalletAction.OPEN_IN_EXPLORER -> "Explorer"
             WalletAction.ADD_KEYS -> "Add Keys"
             WalletAction.STAKE -> "Staking"
+            WalletAction.STAKING_REWARDS -> "Staking Rewards"
             WalletAction.SCAN_BLOCKS -> "Sync Local Wallet"
             WalletAction.IMPORT_KEY_IMAGES -> "Import Key Images"
             WalletAction.PROOFS -> "Proofs"
@@ -117,6 +119,7 @@ val WalletAction.icon: ImageVector
         WalletAction.OPEN_IN_EXPLORER -> Icons.Outlined.Explore
         WalletAction.ADD_KEYS -> Icons.Outlined.Key
         WalletAction.STAKE -> Icons.Outlined.Savings
+        WalletAction.STAKING_REWARDS -> Icons.Outlined.CardGiftcard
         WalletAction.SCAN_BLOCKS -> Icons.Outlined.Layers
         WalletAction.IMPORT_KEY_IMAGES -> Icons.Outlined.FileOpen
         WalletAction.PROOFS -> Icons.AutoMirrored.Outlined.FactCheck

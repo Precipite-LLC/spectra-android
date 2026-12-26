@@ -36,6 +36,12 @@ fun EntryProviderScope<Route>.walletToolsEntries() {
     entry<SafeExecutionRoute> { route ->
         WithWallet(route.walletId, AppLocalization.string("Execute Transaction")) { SafeExecutionView(it, route) }
     }
+    entry<MultisigCancellationRoute> { route ->
+        WithWallet(route.walletId, AppLocalization.string("Cancel Transfer")) { MultisigCancellationView(it, route) }
+    }
+    entry<ClaimStakingRewardsRoute> { route ->
+        WithWallet(route.walletId, AppLocalization.string("Claim Rewards")) { ClaimStakingRewardsView(it) }
+    }
     entry<MwebTransactionRoute> { route ->
         WithWallet(route.walletId, WalletAction.MWEB_FUNDS.title) { MwebTransactionView(it, route.flow) }
     }
@@ -81,6 +87,7 @@ fun EntryProviderScope<Route>.walletToolsEntries() {
 private fun WalletToolPage(wallet: WalletState, action: WalletAction) {
     when (action) {
         WalletAction.MULTISIG -> WalletMultisigView(wallet)
+        WalletAction.STAKING_REWARDS -> WalletStakingRewardsView(wallet)
         WalletAction.SCAN_BLOCKS -> WalletBlockScanView(wallet)
         WalletAction.IMPORT_KEY_IMAGES -> MoneroKeyImagesView(wallet)
         WalletAction.PROOFS -> MoneroProofsView(wallet)

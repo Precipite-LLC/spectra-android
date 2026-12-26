@@ -25,7 +25,7 @@ class SafeExecutionRouteTest {
         problem = null, notice = null, takesSignatures = true, transactionId = "0xhash", reviewDigest = "digest",
         threshold = 1uL, signers = emptyList(), signedWeight = 1uL, inputs = emptyList(), outputs = emptyList(),
         fee = "0", warnings = emptyList(), deposit = null, attached = null, sequence = "7", expiresAt = null, expiresAtHeight = null,
-        complete = true, data = "", submittedTxid = null,
+        complete = true, data = "", submittedTxid = null, cancellerWalletId = null,
     )
     private val built = SendArtifact(
         id = "execution", revision = 0uL, stage = SendStage.PREPARED, walletId = "second owner",

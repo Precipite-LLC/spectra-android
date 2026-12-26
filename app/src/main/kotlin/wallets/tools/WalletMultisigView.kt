@@ -87,6 +87,7 @@ import uniffi.spectra_core.PaymentMemo
 import uniffi.spectra_core.PaymentMemoKind
 import uniffi.spectra_core.SendArtifact
 import uniffi.spectra_core.WalletAction
+import uniffi.spectra_core.WalletOperation
 import uniffi.spectra_core.WalletState
 import uniffi.spectra_core.displayAddress
 import uniffi.spectra_core.formatNativeAmount
@@ -113,6 +114,13 @@ internal data class SafeExecutionRoute(
     suspend fun build(execute: suspend (sessionId: String, executorWalletId: String) -> SendArtifact): SendArtifact =
         execute(session.id, walletId)
 }
+
+/**
+ * The signatory whose approval came first cancelling a Substrate multisig's
+ * transfer: a page of the wallet [walletId], which signs the cancellation,
+ * pays its fee and gets the deposit back.
+ */
+internal data class MultisigCancellationRoute(val walletId: String, val session: MultisigSession) : Route
 
 /**
  * A multisig account as core reads its policy, and its sessions: build a
@@ -469,6 +477,8 @@ internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSess
     val signers = account.signerWalletIds.mapNotNull { id -> app.wallets.firstOrNull { it.id == id } }
     val signer = signers.firstOrNull { it.id == signerId } ?: signers.firstOrNull()
 
+    val canceller = session.cancellerWalletId?.let { id -> app.wallets.firstOrNull { it.id == id } }
+
     fun amount(smallestUnit: String): String =
         "${formatNativeAmount(session.chain, smallestUnit)?.let { AmountPresentation.localizedDecimal(it) } ?: smallestUnit} " +
             session.chain.coinSymbol
@@ -539,9 +549,9 @@ internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSess
         session = runToCompletion { app.bridge.ready().submitMultisig(current.id) }
     }
 
-    // The page is composed again on return from the one that executes the
-    // session, on the session its route holds: read what became of it before
-    // it can be acted on.
+    // The page is composed again on return from the one that executes or
+    // cancels the session, on the session its route holds: read what became
+    // of it before it can be acted on.
     LaunchedEffect(Unit) { work {} }
 
     SpectraPage(
@@ -658,6 +668,15 @@ internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSess
                 SpectraGap()
                 Text(AppLocalization.string("Share Transaction"))
             }
+            if (canceller != null) {
+                FilledTonalButton(
+                    onClick = { navigator.push(MultisigCancellationRoute(canceller.id, session)) },
+                    enabled = !isWorking,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Text(AppLocalization.format("Cancel Transfer as %@", canceller.name))
+                }
+            }
             // One whose transaction failed says so in its notice; core
             // refuses to discard one that may still be on the network.
             if (session.submittedTxid == null || session.notice != null) {
@@ -706,6 +725,43 @@ internal fun SafeExecutionView(executor: WalletState, route: SafeExecutionRoute)
             session.sequence?.let { SpectraValueRow(label = AppLocalization.string("Sequence"), value = it) }
         }
         ToolSection(title = AppLocalization.string("Pays")) {
+            session.outputs.forEach { MultisigOutputRow(it, session.chain) }
+        }
+    }
+}
+
+/**
+ * Cancelling a Substrate multisig's transfer from [canceller], the signatory
+ * whose approval came first: core builds the transaction that ends it, and
+ * the page reviews its fee, signs it and broadcasts it through the stages
+ * every transaction goes through.
+ */
+@Composable
+internal fun MultisigCancellationView(canceller: WalletState, route: MultisigCancellationRoute) {
+    val app = LocalAppState.current
+    val session = route.session
+    WalletOperationPage(
+        wallet = canceller,
+        title = AppLocalization.string("Cancel Transfer"),
+        authenticationReason = AppLocalization.format("Authenticate to sign from %@", canceller.name),
+        submittedText = AppLocalization.string("Submitted. The transfer is cancelled once this confirms."),
+        build = { app.bridge.ready().buildMultisigCancellation(session.id) },
+    ) { artifact ->
+        ToolSection(
+            footer = AppLocalization.format(
+                "This ends the transfer shown here, whose approvals so far count for nothing. %@ gave the first of them, so it signs this, pays its network fee and gets the deposit back.",
+                canceller.name,
+            ),
+        ) {
+            val cancellation = artifact?.operation as? WalletOperation.CancelMultisig
+            if (cancellation != null) {
+                SpectraValueRow(
+                    label = AppLocalization.string("Deposit Returned"),
+                    value = app.amounts.formattedNativeAmount(cancellation.deposit, session.chain),
+                )
+            }
+        }
+        ToolSection(title = AppLocalization.string("Transfer to Cancel")) {
             session.outputs.forEach { MultisigOutputRow(it, session.chain) }
         }
     }
