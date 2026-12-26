@@ -195,6 +195,9 @@ fun TransactionKind.title(symbol: String): String =
         TransactionKind.SHIELD -> AppLocalization.format("Shield %@", symbol)
         TransactionKind.CANCEL_SEND -> AppLocalization.format("Cancel %@ Send", symbol)
         TransactionKind.SPEED_UP -> AppLocalization.format("Speed Up %@", symbol)
+        TransactionKind.CHANGE_SIGNERS -> AppLocalization.string("Change Signers")
+        TransactionKind.DEPLOY_SAFE -> AppLocalization.string("Deploy Safe")
+        TransactionKind.INSCRIBE_TRANSFER -> AppLocalization.format("Inscribe %@ Transfer", symbol)
     }
 
 /** The network and wallet, prefixing the asset name for token transfers. */

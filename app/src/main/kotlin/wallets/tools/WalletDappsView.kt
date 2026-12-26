@@ -2,6 +2,7 @@ package com.precipite.spectra.wallets.tools
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.text.KeyboardActions
@@ -20,6 +21,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.text.input.KeyboardType
@@ -28,15 +30,20 @@ import androidx.webkit.WebViewFeature
 import com.precipite.spectra.app.LocalAppState
 import com.precipite.spectra.app.LocalNavigator
 import com.precipite.spectra.app.Route
+import com.precipite.spectra.app.readOrNull
 import com.precipite.spectra.app.runToCompletion
+import com.precipite.spectra.components.CopyRow
 import com.precipite.spectra.components.SpectraLayout
 import com.precipite.spectra.components.SpectraPage
+import com.precipite.spectra.components.breakableAnywhere
+import com.precipite.spectra.components.secondaryText
 import com.precipite.spectra.components.spectraRowPadding
 import com.precipite.spectra.models.AppLocalization
 import com.precipite.spectra.models.userErrorMessage
 import com.precipite.spectra.wallets.title
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+import uniffi.spectra_core.CardanoDrepKey
 import uniffi.spectra_core.DappConnection
 import uniffi.spectra_core.WalletAction
 import uniffi.spectra_core.WalletState
@@ -59,7 +66,13 @@ internal fun WalletDappsView(wallet: WalletState) {
     val navigator = LocalNavigator.current
     val scope = rememberCoroutineScope()
     val connections = remember(wallet.id) { ToolRead<List<DappConnection>>() }
-    suspend fun load() = connections.load { app.bridge.ready().dappConnections(wallet.id) }
+    // The wallet's DRep key; core refuses a wallet that holds none, as any but
+    // a Cardano phrase wallet does.
+    var drep by remember(wallet.id) { mutableStateOf<CardanoDrepKey?>(null) }
+    suspend fun load() {
+        if (drep == null) drep = readOrNull { app.bridge.ready().cardanoDrepKey(wallet.id) }
+        connections.load { app.bridge.ready().dappConnections(wallet.id) }
+    }
     LaunchedEffect(wallet.id) { load() }
     var address by rememberSaveable { mutableStateOf("") }
     var refusal by remember { mutableStateOf<String?>(null) }
@@ -140,13 +153,28 @@ internal fun WalletDappsView(wallet: WalletState) {
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(SpectraLayout.Space.s),
                 ) {
-                    Text(
-                        connection.origin,
-                        modifier = Modifier.weight(1f),
-                        style = MaterialTheme.typography.bodyLarge,
-                        maxLines = 1,
-                        overflow = TextOverflow.MiddleEllipsis,
-                    )
+                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.xxs)) {
+                        Text(
+                            connection.origin,
+                            style = MaterialTheme.typography.bodyLarge,
+                            maxLines = 1,
+                            overflow = TextOverflow.MiddleEllipsis,
+                        )
+                        if (GOVERNANCE_CIP in connection.extensions) {
+                            Text(
+                                AppLocalization.string("Governance (CIP-95)"),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = secondaryText,
+                            )
+                        }
+                        connection.genesisWallet?.let { genesis ->
+                            Text(
+                                AppLocalization.format("Babylon Genesis wallet: %@", genesis),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = secondaryText,
+                            )
+                        }
+                    }
                     ToolRowButton(
                         text = AppLocalization.string("Disconnect"),
                         onClick = { disconnect(connection.origin) },
@@ -155,12 +183,34 @@ internal fun WalletDappsView(wallet: WalletState) {
                 }
             }
         }
+        drep?.let { DrepIdSection(it) }
+    }
+}
+
+/** The CIP-30 extension a page asks for to sign votes, proposals and DRep certificates. */
+private const val GOVERNANCE_CIP = 95u
+
+/** The wallet's DRep ID, copied where it is tapped, and the older form some tools still name it by. */
+@Composable
+private fun DrepIdSection(drep: CardanoDrepKey) {
+    ToolSection(
+        title = AppLocalization.string("Your DRep ID"),
+        footer = AppLocalization.string("Others delegate their votes to this ID once you register it as a DRep on a governance site."),
+    ) {
+        CopyRow(value = drep.drepId, padded = false) {
+            Text(
+                breakableAnywhere(drep.drepId),
+                style = MaterialTheme.typography.bodySmall.copy(fontFamily = FontFamily.Monospace),
+            )
+        }
+        IdentifierValueRow(AppLocalization.string("Older Form"), drep.cip105Id)
     }
 }
 
 /**
  * The page a typed address opens: an https URL, `https://` put before a bare
- * host; `null` for any other scheme, or an address with no host.
+ * host; `null` for any other scheme, an address with no host, or one that
+ * names a user before its host, which reads as another site's.
  */
 internal fun dappAddress(text: String): String? {
     val typed = text.trim()
@@ -171,7 +221,9 @@ internal fun dappAddress(text: String): String? {
     } catch (_: URISyntaxException) {
         return null
     }
-    return url.takeIf { uri.scheme.equals("https", ignoreCase = true) && !uri.host.isNullOrEmpty() }
+    return url.takeIf {
+        uri.scheme.equals("https", ignoreCase = true) && !uri.host.isNullOrEmpty() && uri.rawUserInfo == null
+    }
 }
 
 /**

@@ -117,6 +117,9 @@ private fun reviewWarningMessages(warnings: List<ReviewWarning>, chain: Chain, s
                 "The send this cancels can still be mined in its place until this one is %@ blocks deep. Paying the same again before then can pay twice.",
                 warning.blocks.toString(),
             )
+            ReviewWarning.NoOwnerHere -> AppLocalization.string(
+                "None of the owners is a wallet on this device that can sign. Check each address: a Safe whose owners cannot sign locks what it holds for good.",
+            )
             is ReviewWarning.HighFee -> highFeeMessage(warning, chain)
         }
     }

@@ -616,7 +616,7 @@ class SendFlowState(private val bridge: WalletServiceBridge, private val scope: 
         }
     }
 
-    private suspend fun adoptPreviewResult(
+    internal suspend fun adoptPreviewResult(
         result: Result<OwnedSendPreview?>,
         requestId: UUID,
         input: SendPreviewInputSnapshot,

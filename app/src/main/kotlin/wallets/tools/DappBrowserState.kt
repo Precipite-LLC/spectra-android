@@ -18,22 +18,39 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import uniffi.spectra_core.DappApproval
+import uniffi.spectra_core.DappApprovalRequest
 import uniffi.spectra_core.DappReply
 import uniffi.spectra_core.WalletState
 import uniffi.spectra_core.dappBrowserOpens
 import uniffi.spectra_core.declineDappRequest
 
 /**
- * A call the page made that waits for the user: core's review of it, the
- * origin and request core takes back with the answer, and where the answer
- * goes.
+ * A call the page made that waits for the user: its place in the order the
+ * page asked, core's review of it, the origin and request core takes back
+ * with the answer, and where the answer goes.
  */
 internal class PendingDappRequest(
+    val order: Int,
     val origin: String,
     val request: String,
     val approval: DappApproval,
     val reply: (String) -> Unit,
 ) {
+    /**
+     * The Babylon Genesis wallet the page is to be connected to, the first
+     * offered until the user picks another; `null` for every other request.
+     */
+    var genesisWallet by mutableStateOf(
+        (approval.request as? DappApprovalRequest.ConnectGenesis)?.wallets?.firstOrNull(),
+    )
+
+    /** What the user approves: the approval, or the Babylon Genesis wallet picked. */
+    val digest: String get() = genesisWallet?.digest ?: approval.digest
+
+    /** The wallet that signs, where a Babylon Genesis wallet answers in place of the browser's. */
+    val signingWalletId: String?
+        get() = genesisWallet?.walletId ?: (approval.request as? DappApprovalRequest.SignGenesis)?.review?.walletId
+
     var isWorking by mutableStateOf(false)
         internal set
 
@@ -51,7 +68,7 @@ internal class PendingDappRequest(
  * Each call the page's main frame posts goes to core with the origin the
  * WebView reports for that frame, and core's answer goes back to the page
  * unread. What core asks the user to approve waits here, shown one at a time
- * in the order core asked; the rest wait behind it.
+ * in the order the page asked; the rest wait behind it.
  */
 internal class DappBrowserState(
     private val app: AppState,
@@ -84,6 +101,9 @@ internal class DappBrowserState(
     private val pending = mutableStateListOf<PendingDappRequest>()
     private var isClosed = false
 
+    /** The calls received so far: each takes its place in the queue by when the page asked, not by when core answered. */
+    private var received = 0
+
     /** The request shown to the user; the others wait behind it. */
     val current: PendingDappRequest? get() = pending.firstOrNull()
 
@@ -102,14 +122,16 @@ internal class DappBrowserState(
      * at once when core answers it, a refusal included, and queued when core
      * asks the user first. A call that cannot reach core, as when the wallet
      * store does not open, is not answered: the page's promise stays
-     * pending, and the browser says why.
+     * pending, and the browser says why. An approval that comes once the
+     * browser has closed is not queued: its page is gone.
      */
     override fun receive(origin: String, request: String, reply: (String) -> Unit) {
+        val order = received++
         scope.launch {
             try {
                 when (val answer = app.bridge.ready().dappRequest(wallet.id, origin, request)) {
                     is DappReply.Answer -> answer(reply, answer.json)
-                    is DappReply.Approval -> pending.add(PendingDappRequest(origin, request, answer.approval, reply))
+                    is DappReply.Approval -> queue(PendingDappRequest(order, origin, request, answer.approval, reply))
                 }
             } catch (cancelled: CancellationException) {
                 throw cancelled
@@ -119,8 +141,20 @@ internal class DappBrowserState(
         }
     }
 
-    /** Whether approving [request] takes the wallet's password. */
-    fun needsPassword(request: PendingDappRequest): Boolean = request.approval.signs && wallet.signing.requiresPassword
+    /** Puts [request] where the page asked it, behind the one on screen, which stays. */
+    private fun queue(request: PendingDappRequest) {
+        if (isClosed) return
+        val behind = pending.drop(1).indexOfFirst { it.order > request.order }
+        if (behind < 0) pending.add(request) else pending.add(behind + 1, request)
+    }
+
+    /** The wallet that signs [request]: the browser's, but for what a Babylon Genesis wallet answers. */
+    fun signer(request: PendingDappRequest): WalletState =
+        request.signingWalletId?.let { id -> app.wallets.firstOrNull { it.id == id } } ?: wallet
+
+    /** Whether approving [request] takes the password of the wallet that signs it. */
+    fun needsPassword(request: PendingDappRequest): Boolean =
+        request.approval.signs && signer(request).signing.requiresPassword
 
     /**
      * Approve [request]: the device owner proves themselves first when it
@@ -137,7 +171,7 @@ internal class DappBrowserState(
                 if (request.approval.signs) {
                     val failure = app.authenticate(
                         DeviceAuthenticationAction.SEND,
-                        AppLocalization.format("Authenticate to sign from %@", wallet.name),
+                        AppLocalization.format("Authenticate to sign from %@", signer(request).name),
                     )
                     if (failure != null) {
                         request.error = failure
@@ -151,7 +185,7 @@ internal class DappBrowserState(
                             wallet.id,
                             request.origin,
                             request.request,
-                            request.approval.digest,
+                            request.digest,
                             secret,
                         )
                     }

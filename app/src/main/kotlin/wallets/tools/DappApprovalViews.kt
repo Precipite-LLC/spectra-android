@@ -9,15 +9,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Code
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Key
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
@@ -26,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -49,6 +53,8 @@ import uniffi.spectra_core.Chain
 import uniffi.spectra_core.DappApprovalRequest
 import uniffi.spectra_core.DappAssetAmount
 import uniffi.spectra_core.DappDataReview
+import uniffi.spectra_core.DappDataSigner
+import uniffi.spectra_core.DappGenesisWallet
 import uniffi.spectra_core.DappMessageReview
 import uniffi.spectra_core.DappOutputReview
 import uniffi.spectra_core.DappPsbtReview
@@ -57,17 +63,23 @@ import uniffi.spectra_core.DappTransactionReview
 import uniffi.spectra_core.WalletState
 
 // What the dapp browser asks the user before core answers the page: a
-// connection, a transaction, a PSBT, data or a message to sign, each from
-// core's own review. A connection is a short choice in a bottom sheet; a signature is a
-// page over the browser, which takes the wallet's password on the page
-// rather than in a sheet. Declining, or leaving either, answers the page
-// with core's refusal.
+// connection, or a transaction, a PSBT, a listing, a Babylon stake, data or a
+// message to sign, each from core's own review. A connection is a short
+// choice in a bottom sheet; what signs, connecting a Babylon Genesis wallet
+// included, is a page over the browser, which takes the password of the
+// wallet that signs on the page rather than in a sheet. Declining, or leaving
+// either, answers the page with core's refusal.
 
 /** The approval [request] asks for, over the browser of [wallet]. */
 @Composable
 internal fun DappApprovalView(wallet: WalletState, browser: DappBrowserState, request: PendingDappRequest) {
     when (val asked = request.approval.request) {
-        DappApprovalRequest.Connect -> DappConnectSheet(browser, request)
+        DappApprovalRequest.Connect -> DappConnectSheet(browser, request, governance = false)
+        DappApprovalRequest.ConnectGovernance -> DappConnectSheet(browser, request, governance = true)
+        is DappApprovalRequest.ConnectGenesis ->
+            DappSignPage(AppLocalization.string("Babylon Genesis Wallet"), browser, request, action = "Connect") {
+                DappGenesisWalletSections(request, asked.wallets)
+            }
         is DappApprovalRequest.SignTransaction ->
             DappSignPage(AppLocalization.string("Sign Transaction"), browser, request) {
                 DappTransactionReviewSections(request.origin, asked.review, wallet.chainId)
@@ -80,6 +92,18 @@ internal fun DappApprovalView(wallet: WalletState, browser: DappBrowserState, re
             DappSignPage(AppLocalization.string("Sign Transaction"), browser, request) {
                 DappPsbtReviewSections(request.origin, asked.review, wallet.chainId)
             }
+        is DappApprovalRequest.SignListing ->
+            DappSignPage(AppLocalization.string("List for Sale"), browser, request) {
+                DappListingSections(request.origin, asked.review, wallet.chainId)
+            }
+        is DappApprovalRequest.SignBabylon ->
+            DappSignPage(AppLocalization.string("Sign Transaction"), browser, request) {
+                DappBabylonSections(request.origin, asked.review, wallet.chainId)
+            }
+        is DappApprovalRequest.SignGenesis ->
+            DappSignPage(AppLocalization.string("Sign Transaction"), browser, request) {
+                DappGenesisSections(request.origin, asked.review, browser.signer(request).chainId)
+            }
         is DappApprovalRequest.SignMessage ->
             DappSignPage(AppLocalization.string("Sign Message"), browser, request) {
                 DappMessageReviewSection(request.origin, asked.review, wallet.chainId)
@@ -87,13 +111,16 @@ internal fun DappApprovalView(wallet: WalletState, browser: DappBrowserState, re
     }
 }
 
-/** Whether core's review covers the browser as a page: a signature does, a connection is a sheet. */
+/** Whether core's review covers the browser as a page: what signs does, a connection that does not is a sheet. */
 internal val PendingDappRequest.coversBrowser: Boolean
-    get() = approval.request !is DappApprovalRequest.Connect
+    get() = when (approval.request) {
+        DappApprovalRequest.Connect, DappApprovalRequest.ConnectGovernance -> false
+        else -> true
+    }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun DappConnectSheet(browser: DappBrowserState, request: PendingDappRequest) {
+private fun DappConnectSheet(browser: DappBrowserState, request: PendingDappRequest, governance: Boolean) {
     ModalBottomSheet(onDismissRequest = { browser.decline(request) }) {
         Column(
             modifier = Modifier
@@ -111,6 +138,14 @@ private fun DappConnectSheet(browser: DappBrowserState, request: PendingDappRequ
                 ),
                 style = MaterialTheme.typography.bodyLarge,
             )
+            if (governance) {
+                Text(
+                    AppLocalization.string(
+                        "It also wants to read your DRep key and stake key, and to ask you to sign votes, proposals and DRep certificates.",
+                    ),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            }
             request.error?.let { SpectraErrorText(it) }
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(SpectraLayout.Space.m)) {
                 OutlinedButton(
@@ -128,19 +163,57 @@ private fun DappConnectSheet(browser: DappBrowserState, request: PendingDappRequ
     }
 }
 
+/** The Babylon Genesis wallets the page can be connected to, one picked. */
+@Composable
+private fun DappGenesisWalletSections(request: PendingDappRequest, wallets: List<DappGenesisWallet>) {
+    ToolSection {
+        Text(AppLocalization.string("Connect a Babylon Genesis Wallet?"), style = MaterialTheme.typography.titleMedium)
+        Text(
+            AppLocalization.format(
+                "%@ wants to read the address and public key of the wallet you pick, and to ask it to sign. Its rewards for your Bitcoin stakes go there.",
+                request.origin,
+            ),
+            style = MaterialTheme.typography.bodyMedium,
+        )
+    }
+    ToolListSection(items = wallets, title = AppLocalization.string("Babylon Genesis Wallet")) { choice ->
+        val isPicked = choice.walletId == request.genesisWallet?.walletId
+        Row(
+            modifier = Modifier
+                .selectable(selected = isPicked, enabled = !request.isWorking, role = Role.RadioButton) {
+                    request.genesisWallet = choice
+                }
+                .spectraRowPadding(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(SpectraLayout.Space.m),
+        ) {
+            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.xxs)) {
+                Text(choice.name, style = MaterialTheme.typography.bodyLarge)
+                IdentifierText(choice.address)
+            }
+            if (isPicked) {
+                Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            }
+        }
+    }
+}
+
 /**
- * A signature's page over the browser: core's review, the wallet's password
- * where its signing takes one, and Sign or Decline. Back declines.
+ * The page over the browser for what signs: core's review, the password of
+ * the wallet that signs where its signing takes one, and [action] or
+ * Decline. Back declines.
  */
 @Composable
 private fun DappSignPage(
     title: String,
     browser: DappBrowserState,
     request: PendingDappRequest,
+    action: String = "Sign",
     review: @Composable ColumnScope.() -> Unit,
 ) {
-    // Typed for this request only; never saved with the page.
-    val password = remember { TextFieldState() }
+    val signer = browser.signer(request)
+    // Typed for this request and its signer only; never saved with the page.
+    val password = remember(signer.id) { TextFieldState() }
     val needsPassword = browser.needsPassword(request)
     val decline = { if (!request.isWorking) browser.decline(request) }
     BackHandler(onBack = decline)
@@ -156,13 +229,19 @@ private fun DappSignPage(
                     onClick = { browser.approve(request, password) },
                     enabled = !request.isWorking && !request.isRefused && !(needsPassword && password.text.isEmpty()),
                     modifier = Modifier.weight(1f),
-                ) { WorkingLabel(AppLocalization.string("Sign"), request.isWorking) }
+                ) { WorkingLabel(AppLocalization.string(action), request.isWorking) }
             }
         },
     ) {
         review()
         if (needsPassword) {
-            ToolSection { WalletPasswordField(password, enabled = !request.isWorking && !request.isRefused) }
+            ToolSection(
+                footer = if (request.signingWalletId != null) {
+                    AppLocalization.format("The password of %@.", signer.name)
+                } else {
+                    null
+                },
+            ) { WalletPasswordField(password, enabled = !request.isWorking && !request.isRefused) }
         }
         request.error?.let { WalletToolErrorSection(it) }
     }
@@ -188,6 +267,7 @@ private fun DappTransactionReviewSections(origin: String, review: DappTransactio
         )
         SpectraValueRow(label = AppLocalization.string("Network Fee"), value = coin(review.fee))
     }
+    DappGovernanceSections(review.governance, chain)
     if (review.outputs.isNotEmpty()) {
         ToolListSection(items = review.outputs, title = AppLocalization.string("Sent To")) { DappOutputRow(it, chain) }
     }
@@ -239,13 +319,7 @@ private fun DappTransactionReviewSections(origin: String, review: DappTransactio
     if (review.signsWith.isNotEmpty()) {
         ToolSection(title = AppLocalization.string("Signs With")) { review.signsWith.forEach { AddressText(it, chain) } }
     }
-    ToolSection {
-        SpectraValueRow(
-            label = AppLocalization.string("Transaction ID"),
-            value = review.transactionId,
-            style = SpectraValueStyle.Identifier,
-        )
-    }
+    TransactionIdSection(review.transactionId)
 }
 
 /** What one address receives, or what a script held: the address whole, then each amount. */
@@ -266,7 +340,9 @@ private fun DappOutputRow(output: DappOutputReview, chain: Chain) {
 private fun DappDataReviewSection(origin: String, review: DappDataReview, chain: Chain) {
     ToolSection {
         SpectraValueRow(label = AppLocalization.string("Site"), value = origin)
-        LabelledBlock(AppLocalization.string("Address")) { AddressText(review.address, chain) }
+        LabelledBlock(AppLocalization.string(if (review.key == DappDataSigner.DREP) "DRep" else "Address")) {
+            AddressText(review.address, chain)
+        }
         LabelledBlock(AppLocalization.string("Data")) {
             SelectionContainer {
                 val text = review.text
@@ -280,9 +356,14 @@ private fun DappDataReviewSection(origin: String, review: DappDataReview, chain:
                 }
             }
         }
-        if (review.stakeKey) {
+        val signedBy = when (review.key) {
+            DappDataSigner.PAYMENT -> null
+            DappDataSigner.STAKE -> "The stake key signs it."
+            DappDataSigner.DREP -> "Your DRep key signs it."
+        }
+        if (signedBy != null) {
             SpectraLabel(
-                text = AppLocalization.string("The stake key signs it."),
+                text = AppLocalization.string(signedBy),
                 icon = Icons.Outlined.Key,
                 color = secondaryText,
                 style = MaterialTheme.typography.bodyMedium,
@@ -355,13 +436,7 @@ private fun DappPsbtReviewSections(origin: String, review: DappPsbtReview, chain
             )
         }
     }
-    ToolSection {
-        SpectraValueRow(
-            label = AppLocalization.string("Transaction ID"),
-            value = review.transactionId,
-            style = SpectraValueStyle.Identifier,
-        )
-    }
+    TransactionIdSection(review.transactionId)
 }
 
 /** A message a page asks the wallet to sign, and the address that signs it. */
@@ -371,14 +446,31 @@ private fun DappMessageReviewSection(origin: String, review: DappMessageReview, 
         SpectraValueRow(label = AppLocalization.string("Site"), value = origin)
         LabelledBlock(AppLocalization.string("Address")) { AddressText(review.address, chain) }
     }
-    ToolSection(title = AppLocalization.string("Message")) {
+    ToolSection(
+        title = AppLocalization.string("Message"),
+        footer = review.genesisAddress?.let {
+            AppLocalization.format("This message proves your Bitcoin key stakes for %@.", it)
+        },
+    ) {
         SelectionContainer { Text(review.message, style = MaterialTheme.typography.bodyMedium) }
+    }
+}
+
+/** The id of the transaction a review is of. */
+@Composable
+internal fun TransactionIdSection(transactionId: String) {
+    ToolSection {
+        SpectraValueRow(
+            label = AppLocalization.string("Transaction ID"),
+            value = transactionId,
+            style = SpectraValueStyle.Identifier,
+        )
     }
 }
 
 /** A label over what it names, for a value too long to sit beside it. */
 @Composable
-private fun LabelledBlock(label: String, content: @Composable () -> Unit) {
+internal fun LabelledBlock(label: String, content: @Composable () -> Unit) {
     Column(modifier = Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.xxs)) {
         Text(label, style = MaterialTheme.typography.bodyMedium, color = secondaryText)
         content()
@@ -397,7 +489,7 @@ private fun AmountsRow(label: String, amounts: List<String>) {
 }
 
 @Composable
-private fun AmountText(text: String, modifier: Modifier = Modifier, textAlign: TextAlign? = null) {
+internal fun AmountText(text: String, modifier: Modifier = Modifier, textAlign: TextAlign? = null) {
     Text(
         text,
         modifier = modifier,
@@ -408,7 +500,7 @@ private fun AmountText(text: String, modifier: Modifier = Modifier, textAlign: T
 
 /** An address the user checks before signing: whole, in groups of four. */
 @Composable
-private fun AddressText(address: String, chain: Chain) {
+internal fun AddressText(address: String, chain: Chain) {
     SelectionContainer {
         Text(
             readableAddress(address, chain),

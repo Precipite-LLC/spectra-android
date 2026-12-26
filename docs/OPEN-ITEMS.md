@@ -9,11 +9,6 @@ in spectra-core's `AGENTS.md` apply to all of it.
 
 ## Tests and checks
 
-- [ ] **Port spectra-apple's remaining test suites.** Its suites for the app
-  state, send preview, payment memo, signing prompt, secret reveal, dapp
-  browser, Monero scan, diagnostics, store status, Tor and receive flow have
-  no Kotlin counterparts yet. `withIsolatedAppState` gives an instrumented
-  test an `AppState` on a store of its own.
 - [ ] **Test on a physical device.** The app has run on the arm64 emulator
   only. StrongBox, a physical device's biometrics and the camera scanner are
   untested on hardware.

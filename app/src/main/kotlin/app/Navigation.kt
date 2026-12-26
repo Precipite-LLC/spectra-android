@@ -49,9 +49,9 @@ object Routes {
 
     /**
      * A wallet tool: multisig, block scan, coins, held tokens, approvals,
-     * NFTs, dapps, shielded or MWEB funds, the network account, access keys,
-     * token storage, coin objects, token accounts, trust lines, and signing
-     * or verifying a message.
+     * NFTs, BRC-20 transfers, dapps, a new Safe, shielded or MWEB funds, the
+     * network account, access keys, token storage, coin objects, token
+     * accounts, trust lines, and signing or verifying a message.
      */
     data class WalletTool(val walletId: String, val action: WalletAction) : Route
 

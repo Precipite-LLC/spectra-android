@@ -33,6 +33,11 @@ fun EntryProviderScope<Route>.walletToolsEntries() {
             MultisigSessionView(route.account, route.session)
         }
     }
+    entry<ChangeSignersRoute> { route ->
+        WithWallet(route.walletId, AppLocalization.string("Change Signers")) { wallet ->
+            route.account.signerRules?.let { ChangeSignersView(wallet, route, it) }
+        }
+    }
     entry<SafeExecutionRoute> { route ->
         WithWallet(route.walletId, AppLocalization.string("Execute Transaction")) { SafeExecutionView(it, route) }
     }
@@ -50,6 +55,19 @@ fun EntryProviderScope<Route>.walletToolsEntries() {
     }
     entry<CloseAccountRoute> { route ->
         WithWallet(route.walletId, AppLocalization.string("Close Account")) { CloseAccountView(it) }
+    }
+    entry<SafeDeploymentRoute> { route ->
+        WithWallet(route.walletId, AppLocalization.string("Deploy Safe")) { SafeDeploymentView(it, route) }
+    }
+    entry<InscribeBrc20Route> { route ->
+        WithWallet(route.walletId, AppLocalization.string("Inscribe a Transfer")) { InscribeBrc20View(it) }
+    }
+    entry<TakeBackBrc20Route> { route ->
+        WithWallet(route.walletId, AppLocalization.string("Take Back a First Payment")) { TakeBackBrc20View(it) }
+    }
+    entry<MoveBrc20Route> { route ->
+        val title = AppLocalization.string(if (route.cancels) "Cancel Transfer" else "Send BRC-20 Tokens")
+        WithWallet(route.walletId, title) { MoveBrc20View(it, route) }
     }
     entry<SendNftRoute> { route ->
         WithWallet(route.walletId, AppLocalization.string("Send NFT")) { SendNftView(it, route.nft) }
@@ -95,7 +113,9 @@ private fun WalletToolPage(wallet: WalletState, action: WalletAction) {
         WalletAction.HELD_TOKENS -> WalletHeldTokensView(wallet)
         WalletAction.TOKEN_APPROVALS -> WalletApprovalsView(wallet)
         WalletAction.NFTS -> WalletNftsView(wallet)
+        WalletAction.BRC20_TRANSFERS -> WalletBrc20View(wallet)
         WalletAction.DAPPS -> WalletDappsView(wallet)
+        WalletAction.DEPLOY_SAFE -> WalletDeploySafeView(wallet)
         WalletAction.SHIELDED_FUNDS -> WalletShieldedFundsView(wallet)
         WalletAction.MWEB_FUNDS -> WalletMwebFundsView(wallet)
         WalletAction.NETWORK_ACCOUNT -> WalletNetworkAccountView(wallet)

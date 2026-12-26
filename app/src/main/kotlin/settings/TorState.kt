@@ -14,7 +14,9 @@ import uniffi.spectra_core.TorStatus
  * it. Whether Tor runs follows core's committed settings; this only asks for
  * a reconnect.
  */
-class TorState(private val bridge: WalletServiceBridge, private val scope: CoroutineScope) {
+class TorState(private val scope: CoroutineScope, private val requestReconnect: suspend () -> TorStatus) {
+    constructor(bridge: WalletServiceBridge, scope: CoroutineScope) : this(scope, { bridge.ready().reconnectTor() })
+
     var status by mutableStateOf<TorStatus>(TorStatus.Stopped)
         private set
 
@@ -35,7 +37,7 @@ class TorState(private val bridge: WalletServiceBridge, private val scope: Corou
         val asked = adopted
         scope.launch {
             val answer = try {
-                bridge.ready().reconnectTor()
+                requestReconnect()
             } catch (error: Exception) {
                 TorStatus.Error(userErrorMessage(error))
             }

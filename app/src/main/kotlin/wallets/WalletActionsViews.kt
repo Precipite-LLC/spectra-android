@@ -14,12 +14,14 @@ import androidx.compose.material.icons.outlined.Archive
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.CardGiftcard
+import androidx.compose.material.icons.outlined.Checklist
 import androidx.compose.material.icons.outlined.Collections
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Draw
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Explore
 import androidx.compose.material.icons.outlined.FileOpen
+import androidx.compose.material.icons.outlined.GroupAdd
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Inbox
 import androidx.compose.material.icons.outlined.Info
@@ -88,7 +90,9 @@ val WalletAction.title: String
             WalletAction.HELD_TOKENS -> "Tokens Held"
             WalletAction.TOKEN_APPROVALS -> "Token Approvals"
             WalletAction.NFTS -> "NFTs"
+            WalletAction.BRC20_TRANSFERS -> "BRC-20 Transfers"
             WalletAction.DAPPS -> "Dapps"
+            WalletAction.DEPLOY_SAFE -> "New Safe"
             WalletAction.SHIELDED_FUNDS -> "Shielded Funds"
             WalletAction.MWEB_FUNDS -> "MWEB Funds"
             WalletAction.NETWORK_ACCOUNT -> "Network Account"
@@ -127,7 +131,9 @@ val WalletAction.icon: ImageVector
         WalletAction.HELD_TOKENS -> Icons.Outlined.Toll
         WalletAction.TOKEN_APPROVALS -> Icons.Outlined.VerifiedUser
         WalletAction.NFTS -> Icons.Outlined.Collections
+        WalletAction.BRC20_TRANSFERS -> Icons.Outlined.Checklist
         WalletAction.DAPPS -> Icons.Outlined.Public
+        WalletAction.DEPLOY_SAFE -> Icons.Outlined.GroupAdd
         WalletAction.SHIELDED_FUNDS -> Icons.Outlined.VisibilityOff
         WalletAction.MWEB_FUNDS -> Icons.Outlined.PrivacyTip
         WalletAction.NETWORK_ACCOUNT -> Icons.Outlined.Speed

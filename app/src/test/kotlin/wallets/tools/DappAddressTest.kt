@@ -33,4 +33,12 @@ class DappAddressTest {
         assertNull(dappAddress("https://"))
         assertNull(dappAddress("app example org"))
     }
+
+    /** A name before the host reads as the site the page belongs to, and is not. */
+    @Test
+    fun anAddressNamingAUserBeforeItsHostIsRefused() {
+        assertNull(dappAddress("https://app.example.org@other.example"))
+        assertNull(dappAddress("https://app.example.org:secret@other.example/swap"))
+        assertNull(dappAddress("app.example.org@other.example"))
+    }
 }

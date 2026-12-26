@@ -2,12 +2,9 @@ package com.precipite.spectra.wallets.tools
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.text.input.TextFieldState
@@ -15,13 +12,9 @@ import androidx.compose.foundation.text.input.clearText
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.outlined.ArrowDropDown
-import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.Button
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -49,11 +42,13 @@ import com.precipite.spectra.app.Route
 import com.precipite.spectra.app.authenticate
 import com.precipite.spectra.app.runToCompletion
 import com.precipite.spectra.components.AddressEntryRow
+import com.precipite.spectra.components.SpectraCard
 import com.precipite.spectra.components.SpectraColors
 import com.precipite.spectra.components.SpectraGap
 import com.precipite.spectra.components.SpectraLabel
 import com.precipite.spectra.components.SpectraLayout
 import com.precipite.spectra.components.SpectraPage
+import com.precipite.spectra.components.SpectraSwitchRow
 import com.precipite.spectra.components.SpectraValueRow
 import com.precipite.spectra.components.WalletPasswordField
 import com.precipite.spectra.components.readableAddress
@@ -139,6 +134,8 @@ internal fun WalletMultisigView(wallet: WalletState) {
     var error by remember { mutableStateOf<String?>(null) }
     var recipient by rememberSaveable { mutableStateOf("") }
     var amount by rememberSaveable { mutableStateOf("") }
+    // The contract or id of the token to pay; `null` for the coin.
+    var asset by rememberSaveable { mutableStateOf<String?>(null) }
     var memoKind by rememberSaveable { mutableStateOf<PaymentMemoKind?>(null) }
     var memo by rememberSaveable { mutableStateOf("") }
     var pasted by rememberSaveable { mutableStateOf("") }
@@ -185,7 +182,25 @@ internal fun WalletMultisigView(wallet: WalletState) {
         val currentAccount = account
         val currentSessions = sessions
         if (currentAccount != null && currentSessions != null) {
+            // The tokens the wallet holds, where its sessions can pay them.
+            val tokens = if (currentAccount.paysTokens) wallet.holdings.filter { it.contractAddress != null } else emptyList()
+            val paid = tokens.firstOrNull { it.contractAddress == asset }
             MultisigPolicySections(currentAccount)
+            if (currentAccount.signerSets.isNotEmpty()) {
+                ToolSection {
+                    currentAccount.signerSets.forEach { set ->
+                        FilledTonalButton(
+                            onClick = { navigator.push(ChangeSignersRoute(wallet.id, currentAccount, set)) },
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Text(
+                                set.permission?.let { AppLocalization.format("Change Signers: %@", it) }
+                                    ?: AppLocalization.string("Change Signers"),
+                            )
+                        }
+                    }
+                }
+            }
             ToolSection(title = AppLocalization.string("Spend")) {
                 AddressEntryRow(
                     title = AppLocalization.string("Recipient"),
@@ -194,11 +209,20 @@ internal fun WalletMultisigView(wallet: WalletState) {
                     chain = wallet.chainId,
                     contacts = app.addressBook.entries.filter { it.chainId == wallet.chainId },
                 )
+                if (tokens.isNotEmpty()) {
+                    ChoiceRow(
+                        label = AppLocalization.string("Asset"),
+                        choices = listOf(null) + tokens,
+                        selected = paid,
+                        title = { it?.symbol ?: wallet.chainId.coinSymbol },
+                        onSelect = { asset = it?.contractAddress },
+                    )
+                }
                 OutlinedTextField(
                     value = amount,
                     onValueChange = { amount = it },
                     modifier = Modifier.fillMaxWidth(),
-                    label = { Text(AppLocalization.format("Amount (%@)", wallet.chainId.coinSymbol)) },
+                    label = { Text(AppLocalization.format("Amount (%@)", paid?.symbol ?: wallet.chainId.coinSymbol)) },
                     singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
@@ -222,6 +246,7 @@ internal fun WalletMultisigView(wallet: WalletState) {
                                     MultisigSpend(
                                         toAddress = recipient,
                                         amount = AmountPresentation.canonicalDecimalInput(amount),
+                                        asset = paid?.contractAddress,
                                         feeRate = null,
                                         expiresInSecs = null,
                                         memo = if (note.isEmpty()) null else memoKind?.let { PaymentMemo(it, note) },
@@ -279,6 +304,9 @@ internal fun WalletMultisigView(wallet: WalletState) {
                         verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.xs),
                     ) {
                         IdentifierText(session.transactionId, color = MaterialTheme.colorScheme.onSurface)
+                        if (session.change != null) {
+                            Text(AppLocalization.string("Change Signers"), style = MaterialTheme.typography.bodyMedium)
+                        }
                         Text(
                             if (session.submittedTxid != null) {
                                 AppLocalization.string("Submitted")
@@ -473,6 +501,10 @@ internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSess
     var error by remember { mutableStateOf<String?>(null) }
     var isWorking by remember { mutableStateOf(false) }
     var isConfirmingDiscard by rememberSaveable { mutableStateOf(false) }
+    // The user has confirmed the new signers, which a change of them asks for
+    // before anything is signed or submitted; asked again of a page composed again.
+    var understood by remember { mutableStateOf(false) }
+    val isConfirmed = session.change == null || understood
 
     val signers = account.signerWalletIds.mapNotNull { id -> app.wallets.firstOrNull { it.id == id } }
     val signer = signers.firstOrNull { it.id == signerId } ?: signers.firstOrNull()
@@ -599,21 +631,26 @@ internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSess
                 }
             }
         }
-        ToolSection(title = AppLocalization.string("Pays")) {
-            session.outputs.forEach { MultisigOutputRow(it, session.chain) }
-            if (session.fee != "0") {
-                SpectraValueRow(label = AppLocalization.string("Network Fee"), value = amount(session.fee))
-            }
-            session.attached?.let {
-                Text(
-                    AppLocalization.format("Attached by the signer: %@, with the network fee on top", amount(it)),
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = secondaryText,
-                )
-            }
-            session.warningMessages.forEach { MultisigNotice(it) }
-            session.deposit?.let {
-                SpectraValueRow(label = AppLocalization.string("Reserved Deposit"), value = amount(it))
+        session.change?.let { MultisigChangeSections(it, session.chain) }
+        if (session.paysOrCosts) {
+            ToolSection(
+                title = AppLocalization.string(if (session.change != null && session.outputs.isEmpty()) "Costs" else "Pays"),
+            ) {
+                session.outputs.forEach { MultisigOutputRow(it, session.chain) }
+                if (session.fee != "0") {
+                    SpectraValueRow(label = AppLocalization.string("Network Fee"), value = amount(session.fee))
+                }
+                session.attached?.let {
+                    Text(
+                        AppLocalization.format("Attached by the signer: %@, with the network fee on top", amount(it)),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = secondaryText,
+                    )
+                }
+                session.warningMessages.forEach { MultisigNotice(it) }
+                session.deposit?.let {
+                    SpectraValueRow(label = AppLocalization.string("Reserved Deposit"), value = amount(it))
+                }
             }
         }
         ToolSection(
@@ -622,6 +659,17 @@ internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSess
             session.signers.forEach { MultisigSignerRow(it) }
         }
         session.notice?.let { notice -> ToolSection { MultisigNotice(notice.localizedText) } }
+        if (session.change != null && session.submittedTxid == null) {
+            SpectraCard {
+                SpectraSwitchRow(
+                    title = AppLocalization.string(
+                        "I checked every signer's address above, and understand that a mistake can lock this account for good.",
+                    ),
+                    checked = understood,
+                    onCheckedChange = { understood = it },
+                )
+            }
+        }
         ToolSection(footer = multisigFooter(account, signers.isEmpty() && session.submittedTxid == null)) {
             val submitted = session.submittedTxid
             if (submitted != null) {
@@ -629,13 +677,19 @@ internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSess
             } else {
                 if (session.takesSignatures) {
                     if (signers.size > 1 && signer != null) {
-                        SignerPicker(signers = signers, selected = signer, onSelect = { signerId = it.id })
+                        ChoiceRow(
+                            label = AppLocalization.string("Signer"),
+                            choices = signers,
+                            selected = signer,
+                            title = { it.name },
+                            onSelect = { signerId = it.id },
+                        )
                     }
                     if (signer?.signing?.requiresPassword == true) {
                         WalletPasswordField(password)
                     }
                     if (signer != null) {
-                        Button(onClick = { sign() }, enabled = !isWorking, modifier = Modifier.fillMaxWidth()) {
+                        Button(onClick = { sign() }, enabled = !isWorking && isConfirmed, modifier = Modifier.fillMaxWidth()) {
                             Text(AppLocalization.string(if (account.submission == MultisigSubmission.BY_APPROVAL) "Approve" else "Sign"))
                         }
                     }
@@ -644,13 +698,13 @@ internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSess
                     when (account.submission) {
                         MultisigSubmission.AS_IS -> Button(
                             onClick = { submit() },
-                            enabled = !isWorking,
+                            enabled = !isWorking && isConfirmed,
                             modifier = Modifier.fillMaxWidth(),
                         ) { Text(AppLocalization.string("Submit")) }
                         MultisigSubmission.BY_EXECUTOR -> if (signer != null) {
                             Button(
                                 onClick = { navigator.push(SafeExecutionRoute(signer.id, account, session)) },
-                                enabled = !isWorking,
+                                enabled = !isWorking && isConfirmed,
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
                                 Text(AppLocalization.format("Execute as %@", signer.name))
@@ -690,6 +744,10 @@ internal fun MultisigSessionView(account: MultisigAccount, initial: MultisigSess
     }
 }
 
+/** Whether the session pays, costs or warns of anything: a Safe's change of signers may do none. */
+private val MultisigSession.paysOrCosts: Boolean
+    get() = outputs.isNotEmpty() || fee != "0" || attached != null || warningMessages.isNotEmpty() || deposit != null
+
 /**
  * Executing a Safe's session from [executor], one of its owners: core builds
  * the transaction that carries the owners' signatures to the Safe, and the
@@ -724,8 +782,11 @@ internal fun SafeExecutionView(executor: WalletState, route: SafeExecutionRoute)
             }
             session.sequence?.let { SpectraValueRow(label = AppLocalization.string("Sequence"), value = it) }
         }
-        ToolSection(title = AppLocalization.string("Pays")) {
-            session.outputs.forEach { MultisigOutputRow(it, session.chain) }
+        session.change?.let { MultisigChangeSections(it, session.chain) }
+        if (session.outputs.isNotEmpty()) {
+            ToolSection(title = AppLocalization.string("Pays")) {
+                session.outputs.forEach { MultisigOutputRow(it, session.chain) }
+            }
         }
     }
 }
@@ -790,41 +851,5 @@ private fun LabeledLine(label: String, value: String?) {
     Row(modifier = Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
         Text(label, modifier = Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
         if (value != null) Text(value, style = MaterialTheme.typography.bodyMedium, color = secondaryText)
-    }
-}
-
-/** Which of this device's signers signs, where more than one could. */
-@Composable
-private fun SignerPicker(signers: List<WalletState>, selected: WalletState, onSelect: (WalletState) -> Unit) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clickable { expanded = true }
-                .padding(vertical = SpectraLayout.Space.s),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(AppLocalization.string("Signer"), style = MaterialTheme.typography.bodyMedium, color = secondaryText)
-            Spacer(Modifier.weight(1f))
-            Text(selected.name, style = MaterialTheme.typography.bodyMedium)
-            Icon(Icons.Outlined.ArrowDropDown, contentDescription = null)
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            signers.forEach { wallet ->
-                DropdownMenuItem(
-                    text = { Text(wallet.name) },
-                    onClick = {
-                        onSelect(wallet)
-                        expanded = false
-                    },
-                    trailingIcon = if (wallet.id == selected.id) {
-                        { Icon(Icons.Outlined.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
-                    } else {
-                        null
-                    },
-                )
-            }
-        }
     }
 }

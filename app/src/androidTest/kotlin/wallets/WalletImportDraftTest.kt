@@ -12,6 +12,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import uniffi.spectra_core.Chain
 import uniffi.spectra_core.DerivationProfile
+import uniffi.spectra_core.WalletDerivationOverrides
 import uniffi.spectra_core.WalletImportCommit
 import uniffi.spectra_core.WalletImportKind
 import uniffi.spectra_core.WalletSetupMethod
@@ -141,6 +142,15 @@ class WalletImportDraftTest {
         draft.namedAccountInput = "alice.near"
         assertFalse(draft.asksNamedAccount)
         assertNull(draft.commit().namedAccount)
+    }
+
+    /** A passphrase or an HMAC key derives another wallet with a space more or less: both go to core as typed. */
+    @Test
+    fun aPassphraseAndAnHmacKeyKeepTheirSpaces() {
+        val draft = draft(Chain.ETHEREUM, WalletSetupMethod.IMPORT_PHRASE)
+        draft.overridePassphrase = " secret "
+        draft.overrideHmacKey = " key "
+        assertEquals(WalletDerivationOverrides(passphrase = " secret ", hmacKey = " key "), draft.resolvedDerivationOverrides)
     }
 
     /** Creating generates a phrase core accepts at the length chosen; clearing leaves the form on no network. */

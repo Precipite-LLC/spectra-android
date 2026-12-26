@@ -18,13 +18,14 @@ class SafeExecutionRouteTest {
     private val account = MultisigAccount(
         walletId = "safe", chain = Chain.ETHEREUM, scheme = MultisigScheme.SAFE, address = "0xsafe",
         permissions = emptyList(), warnings = emptyList(), submission = MultisigSubmission.BY_EXECUTOR,
+        paysTokens = true, signerRules = null, signerSets = emptyList(),
         signerWalletIds = listOf("first owner", "second owner"),
     )
     private val session = MultisigSession(
         id = "session", walletId = "safe", chain = Chain.ETHEREUM, scheme = MultisigScheme.SAFE, createdAt = null,
         problem = null, notice = null, takesSignatures = true, transactionId = "0xhash", reviewDigest = "digest",
         threshold = 1uL, signers = emptyList(), signedWeight = 1uL, inputs = emptyList(), outputs = emptyList(),
-        fee = "0", warnings = emptyList(), deposit = null, attached = null, sequence = "7", expiresAt = null, expiresAtHeight = null,
+        change = null, fee = "0", warnings = emptyList(), deposit = null, attached = null, sequence = "7", expiresAt = null, expiresAtHeight = null,
         complete = true, data = "", submittedTxid = null, cancellerWalletId = null,
     )
     private val built = SendArtifact(

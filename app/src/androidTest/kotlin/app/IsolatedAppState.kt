@@ -5,10 +5,17 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import uniffi.spectra_core.Chain
 import uniffi.spectra_core.SecretClass
 import uniffi.spectra_core.SecretStore
 import uniffi.spectra_core.SecretStoreException
+import uniffi.spectra_core.WalletDerivationOverrides
+import uniffi.spectra_core.WalletImportCommit
+import uniffi.spectra_core.WalletImportKind
+import uniffi.spectra_core.WalletImportRequest
 import uniffi.spectra_core.WalletService
+import uniffi.spectra_core.WalletState
+import uniffi.spectra_core.generateSeedPhrase
 import java.io.File
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
@@ -46,6 +53,25 @@ internal fun withIsolatedAppState(test: suspend IsolatedAppState.() -> Unit) {
     }
 }
 
+/**
+ * A wallet in core, imported as the app imports one: from a phrase core
+ * creates in the network's own format, with [password] where one is given.
+ */
+internal suspend fun IsolatedAppState.importPhraseWallet(name: String, chain: Chain, password: String? = null): WalletState {
+    val outcome = bridge.ready().importWallets(
+        WalletImportCommit(
+            password = password,
+            request = WalletImportRequest(walletName = name, chain = chain, kind = WalletImportKind.Phrase),
+            derivationPath = null,
+            derivationOverrides = WalletDerivationOverrides(passphrase = null, hmacKey = null),
+            seedPhrase = generateSeedPhrase(chain, null),
+            privateKey = null, restoreHeight = null, namedAccount = null, tonWalletVersion = null, upgradeWalletId = null,
+        ),
+    )
+    app.rebuildWalletDerivedStateFromCore()
+    return outcome.wallets.single()
+}
+
 /** Holds one suspended call until the test answers it. */
 internal class SuspensionGate<T> {
     private val called = CompletableDeferred<Unit>()
@@ -66,7 +92,7 @@ internal class SuspensionGate<T> {
 }
 
 /** Secrets kept in memory; the device key is kept as core minted it. */
-private class InMemorySecretStore : SecretStore {
+internal class InMemorySecretStore : SecretStore {
     private val values = ConcurrentHashMap<Pair<SecretClass, String>, String>()
 
     override fun loadSecret(kind: SecretClass, key: String): String =
