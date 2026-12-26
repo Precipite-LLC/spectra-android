@@ -123,7 +123,7 @@ fun CoinBadge(
         ) {
             Text(
                 letter,
-                color = Color.White,
+                color = Color.White, // design-tokens: artwork
                 style = TextStyle(fontSize = (size.value * 0.5f).sp, fontWeight = FontWeight.SemiBold),
             )
         }
@@ -184,7 +184,7 @@ fun SpectraMark(size: Dp, modifier: Modifier = Modifier, tint: Color? = null) {
 @Composable
 fun SpectraLogo(modifier: Modifier = Modifier, size: Dp = 78.dp) {
     val tile = RoundedCornerShape(size * 0.225f)
-    Box(
+    Box( // design-tokens: artwork
         modifier = modifier
             .size(size)
             .shadow(16.dp, tile)
@@ -199,8 +199,7 @@ fun SpectraLogo(modifier: Modifier = Modifier, size: Dp = 78.dp) {
 /** Each bar's leading edge and width, in 600ths of the side. */
 private val BARS = listOf(0f to 185f, 256f to 115f, 415f to 71f, 512f to 44f, 573f to 27f)
 
-// design-tokens: artwork
-private val PALETTE = listOf(
+private val PALETTE = listOf( // design-tokens: artwork
     Color(0xFFFF8000),
     Color(0xFFFF0066),
     Color(0xFF8000FF),

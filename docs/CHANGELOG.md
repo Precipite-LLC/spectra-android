@@ -1,5 +1,43 @@
 # Changelog
 
+## Beta 304: Pay Solana Pay references; scan the Kotlin source; test staking and wallet import
+
+- **A scanned Solana Pay code's references go with its payment**
+  (`SendFlowState.kt`; before: core refused the code).
+- **An older refresh of a send no longer replaces a newer one's answer**
+  (`SendSession.kt`).
+- **Large Movement Alerts shows every decimal of its minimum movement in USD**
+  (`LargeMovementAlertsSettingsPage.kt`; before: six at most).
+- **`make lint` runs three source scans of the Kotlin** (`scripts/`)
+  - `unreachable-exports.py` fails on a core export no screen reaches,
+    `kotlin-shell-literals.py` on a chain's name or an amount's precision
+    written in the app, and `check-design-tokens.py` on a corner radius,
+    spacing, colour, card or divider outside the design tokens. They share
+    `source_scan.py`, which `test-source-scan.py` tests.
+  - A chain or token without a catalog colour is the catalog's grey (before:
+    Compose's), and a round inset fill takes `CircleShape` (`spectraInsetFill`).
+- **The string tables are synced from spectra-core** (`assets/strings/`): four
+  sentences added, two removed.
+
+- Tests: 57 new, 15 in `make test` and 42 in `make test-device`, and 9 of the
+  scans' helpers
+  - Sends 8: an answer of an earlier state, or of another send, shown in place
+    of the current one's.
+  - Staking 15: another wallet's positions, a key used after the page or the
+    wallet changed, and a step taken before its review.
+  - Wallet import 22: a phrase, a draft or a found account lost or mixed up on
+    the way in.
+  - History 4: a page fetched twice, and a record that cannot be read clearing
+    the one shown.
+  - Presentation 8: an amount, a colour or a name other than core's.
+- Docs: `ANDROID-UI.md` (colours, fills, dividers), `scripts/README.md` (the
+  scans), `AGENTS.md` and `README.md` (what `make lint` runs), `OPEN-ITEMS.md`
+  (the scans removed, the test suites narrowed).
+- Total: 27 .kt files changed (14 new), +1,662 −26 lines; five Python scripts new;
+  resource files: `assets/strings/` (3 changed); core package rebuilt;
+  `make lint` passing; tests passing in `make test` 24 → 39 and in
+  `make test-device` 18 → 60.
+
 ## Beta 303: Cancel Substrate multisig transfers; claim Babylon staking rewards
 
 - **A Substrate multisig's session offers to cancel its transfer**

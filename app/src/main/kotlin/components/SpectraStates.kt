@@ -131,6 +131,9 @@ fun SpectraLoadingRow(title: String, modifier: Modifier = Modifier, subtitle: St
     }
 }
 
+/** A shimmer bar's own corner: it is a line of text, not a surface. */
+private val shimmerRadius: Dp = 6.dp
+
 /** A placeholder bar standing in for a line of text while it loads. */
 @Composable
 fun SpectraShimmer(modifier: Modifier = Modifier, height: Dp = 16.dp) {
@@ -147,7 +150,7 @@ fun SpectraShimmer(modifier: Modifier = Modifier, height: Dp = 16.dp) {
         modifier = modifier
             .fillMaxWidth()
             .height(height)
-            .clip(RoundedCornerShape(6.dp))
+            .clip(RoundedCornerShape(shimmerRadius))
             .background(
                 Brush.linearGradient(
                     colors = listOf(base, highlight, base),

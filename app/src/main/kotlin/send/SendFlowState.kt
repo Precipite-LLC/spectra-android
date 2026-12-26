@@ -227,7 +227,7 @@ class SendFlowState(private val bridge: WalletServiceBridge, private val scope: 
 
     /** Every send core has stored, to resume or discard, and those it cannot read, only to discard. */
     var storedSends by mutableStateOf(NO_STORED_SENDS)
-        private set
+        internal set
     val previewStore = SendPreviewStore()
 
     private var useCustomEvmFeesState by mutableStateOf(false)
@@ -690,6 +690,7 @@ class SendFlowState(private val bridge: WalletServiceBridge, private val scope: 
             memo = paymentMemo,
             options = sendOptions,
             expiresAt = scannedPayment?.expiresAt,
+            references = scannedPayment?.references ?: emptyList(),
         )
     }
 

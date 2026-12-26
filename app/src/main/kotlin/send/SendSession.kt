@@ -49,6 +49,10 @@ class SendSession(private val readProgress: suspend (SendArtifact) -> SendProgre
         private set
     var error by mutableStateOf<String?>(null)
 
+    /** How many reads [refresh] has started, and the latest of them whose answer was adopted. */
+    private var refreshesStarted = 0L
+    private var refreshAdopted = 0L
+
     val isBusy: Boolean get() = operation != null
     val artifact: SendArtifact? get() = progress?.artifact
 
@@ -210,19 +214,23 @@ class SendSession(private val readProgress: suspend (SendArtifact) -> SendProgre
 
     /**
      * Read core's answer for the staged transaction again: its history record
-     * moves without the artifact changing. A read that started before a
-     * signature or a broadcast and lands after it is older than what that
-     * step adopted, and core's revision says so: it is dropped.
+     * moves without the artifact changing. A read never replaces a newer
+     * answer: one that a signature or a broadcast adopted while it was in
+     * flight carries a later artifact revision, and one that a later read
+     * already adopted started after it.
      */
     suspend fun refresh() {
         val artifact = artifact
         if (operation != null || artifact == null) return
         val request = id
+        refreshesStarted += 1
+        val read = refreshesStarted
         try {
             val next = readProgress(artifact)
             val held = this.artifact
             if (!isCurrent(request) || operation != null || held?.id != artifact.id) return
-            if (next.artifact.revision < held.revision) return
+            if (next.artifact.revision < held.revision || read <= refreshAdopted) return
+            refreshAdopted = read
             progress = next
         } catch (failure: Exception) {
             failure.rethrowIfCancellation()

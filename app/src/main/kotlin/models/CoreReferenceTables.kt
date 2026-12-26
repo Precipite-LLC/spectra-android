@@ -3,6 +3,7 @@ package com.precipite.spectra.models
 import android.content.Context
 import androidx.compose.ui.graphics.Color
 import org.json.JSONObject
+import uniffi.spectra_core.CatalogColor
 import uniffi.spectra_core.Chain
 import uniffi.spectra_core.DonationDestination
 import uniffi.spectra_core.EndpointSettingsGroup
@@ -54,7 +55,7 @@ object AssetPresentationCatalog {
 
     fun artwork(deploymentId: String?): String = deploymentId?.let { artworkByDeployment[it] } ?: ""
 
-    fun color(deploymentId: String): Color = colorByDeployment[deploymentId] ?: Color.Gray
+    fun color(deploymentId: String): Color = colorByDeployment[deploymentId] ?: CatalogColor.GRAY.color
 }
 
 /** A buy or exchange provider, from `assets/BuyProviders.json`. Names and URLs do not translate. */

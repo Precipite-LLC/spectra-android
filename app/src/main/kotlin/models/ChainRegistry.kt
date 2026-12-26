@@ -94,7 +94,7 @@ val Chain.isTestnet: Boolean get() = entry?.isTestnet ?: false
 val Chain.searchKeywords: List<String> get() = entry?.searchKeywords ?: emptyList()
 
 /** The chain's catalog colour. */
-val Chain.color: Color get() = entry?.color?.color ?: Color.Gray
+val Chain.color: Color get() = (entry?.color ?: CatalogColor.GRAY).color
 
 /** A chain's network artwork and catalog colour, as a badge draws them. */
 data class ChainBadge(val artworkName: String?, val color: Color) {
@@ -115,14 +115,14 @@ fun nativeChainBadge(chain: Chain?): ChainBadge? {
 
 /** The catalog palette, as the app draws it. */
 val CatalogColor.color: Color
-    get() = when (this) {
+    get() = when (this) { // design-tokens: artwork
         CatalogColor.BLUE -> Color(0xFF0A84FF)
         CatalogColor.CYAN -> Color(0xFF32ADE6)
         CatalogColor.GRAY -> Color(0xFF8E8E93)
         CatalogColor.GREEN -> Color(0xFF34C759)
         CatalogColor.INDIGO -> Color(0xFF5856D6)
         CatalogColor.MINT -> Color(0xFF00C7BE)
-        CatalogColor.ORANGE -> Color(0xFFFF9500) // design-tokens: artwork
+        CatalogColor.ORANGE -> Color(0xFFFF9500)
         CatalogColor.PINK -> Color(0xFFFF2D55)
         CatalogColor.PURPLE -> Color(0xFFAF52DE)
         CatalogColor.RED -> Color(0xFFFF3B30)

@@ -530,7 +530,7 @@ internal fun PlaceholderRow() {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(SpectraLayout.Space.m),
     ) {
-        Box(Modifier.size(36.dp).spectraInsetFill(cornerRadius = 18.dp))
+        Box(Modifier.size(36.dp).spectraInsetFill(CircleShape))
         Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.xs)) {
             SpectraShimmer(modifier = Modifier.widthIn(max = 140.dp), height = 14.dp)
             SpectraShimmer(modifier = Modifier.widthIn(max = 90.dp), height = 10.dp)

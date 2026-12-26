@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.filled.FilterAlt
@@ -215,7 +216,7 @@ private fun HistoryLoadingPlaceholder() {
         ) {
             repeat(4) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(SpectraLayout.Space.m)) {
-                    Box(Modifier.size(36.dp).spectraInsetFill(cornerRadius = 18.dp))
+                    Box(Modifier.size(36.dp).spectraInsetFill(CircleShape))
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(SpectraLayout.Space.xs)) {
                         SpectraShimmer(modifier = Modifier.widthIn(max = 150.dp), height = 14.dp)
                         SpectraShimmer(modifier = Modifier.widthIn(max = 90.dp), height = 10.dp)

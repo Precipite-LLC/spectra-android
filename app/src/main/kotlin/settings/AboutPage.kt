@@ -125,9 +125,9 @@ private fun AboutHero() {
 }
 
 /** The spectrum behind the logo: artwork with its own palette, not the theme's. */
-private val HERO_SPECTRUM = listOf(
+private val HERO_SPECTRUM = listOf( // design-tokens: artwork
     Color(0xFFFF3B30).copy(alpha = 0.85f),
-    Color(0xFFFF9500).copy(alpha = 0.92f), // design-tokens: artwork
+    Color(0xFFFF9500).copy(alpha = 0.92f),
     Color(0xFFFFCC00).copy(alpha = 0.9f),
     Color(0xFF34C759).copy(alpha = 0.82f),
     Color(0xFF0A84FF).copy(alpha = 0.82f),

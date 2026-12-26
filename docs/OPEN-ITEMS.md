@@ -9,16 +9,11 @@ in spectra-core's `AGENTS.md` apply to all of it.
 
 ## Tests and checks
 
-- [ ] **Port spectra-apple's remaining test suites.** The instrumented tests
-  cover the secret store and core loading through the bridge, and the JVM
-  tests the string format conversion. spectra-apple's suites for the send
-  session, wallet import, history paging, staking state and presentation
-  have no Kotlin counterparts yet.
-- [ ] **Port spectra-apple's other source scans.**
-  `scripts/missing-strings.py` finds a looked-up sentence a table lacks.
-  spectra-apple's other scans — unreachable exports, chain names and
-  precision spelled in app code, design tokens — have no Android
-  counterparts.
+- [ ] **Port spectra-apple's remaining test suites.** Its suites for the app
+  state, send preview, payment memo, signing prompt, secret reveal, dapp
+  browser, Monero scan, diagnostics, store status, Tor and receive flow have
+  no Kotlin counterparts yet. `withIsolatedAppState` gives an instrumented
+  test an `AppState` on a store of its own.
 - [ ] **Test on a physical device.** The app has run on the arm64 emulator
   only. StrongBox, a physical device's biometrics and the camera scanner are
   untested on hardware.

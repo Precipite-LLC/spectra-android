@@ -70,7 +70,7 @@ says which a change needs:
 
 | Target | What it runs |
 |---|---|
-| `make lint SPECTRA=<spectra-core>` | `scripts/missing-strings.py`, `scripts/export-android-icons.sh --check`, then Android lint |
+| `make lint SPECTRA=<spectra-core>` | The source scans ([scripts/README.md](scripts/README.md)), `scripts/export-android-icons.sh --check`, then Android lint |
 | `make test` | the JVM unit tests |
 | `make test-device` | the instrumented tests, on the emulator or device adb sees |
 

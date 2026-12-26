@@ -56,16 +56,20 @@ document is the authority for how Android draws it.
   app's, not the wallpaper's.
 - **Semantic colours** do not follow the theme: `SpectraColors.semantic`
   `success` for confirmed and received, `warning` for pending, incomplete and
-  warnings, `failure` for failures, sends and destructive actions.
+  warnings, `failure` for failures, sends and destructive actions. A literal
+  colour is for artwork with a palette of its own, on a line marked
+  `// design-tokens: artwork`.
 - **Surfaces:** a page's content sits on `SpectraCard`s over the theme's
   background. Nothing inside a card is a card: an input, an address block, a
-  chip or a tile takes `spectraInsetFill`. Two steps only: content cards, and
+  chip or a tile takes `spectraInsetFill`, with `CircleShape` where it is
+  round. Two steps only: content cards, and
   `elevated` hero and header cards. A notice in its own colour is a
   `SpectraNoticeCard`.
 - **Lists:** a list is rows in one card — `SpectraRowGroup`, each row padded
   with `Modifier.spectraRowPadding()` inside its own `clickable` — never a card
   per row. Dividers are `SpectraDivider`, inset under the text of a row that
-  leads with a 36dp badge. A selectable list marks the choice with a trailing
+  leads with a 36dp badge; only a `DropdownMenu` divides its items with
+  Material's `HorizontalDivider`. A selectable list marks the choice with a trailing
   check. A list of hundreds of rows — every chain, the known tokens, the
   log — is a `SpectraLazyPage` of `pageItem`s and `lazyRowGroup`s, so only
   the rows on screen are composed.

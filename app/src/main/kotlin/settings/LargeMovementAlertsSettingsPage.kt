@@ -125,12 +125,9 @@ private fun MinimumMovementRow(stored: Double, enabled: Boolean) {
     }
 }
 
-/** A figure without grouping, in the display language, as the field shows it. */
+/** The stored figure, every digit of it and no grouping, in the display language, as the field shows it. */
 private fun formatUngrouped(value: Double): String =
-    NumberFormat.getNumberInstance(AppLocalization.locale).apply {
-        isGroupingUsed = false
-        maximumFractionDigits = 6
-    }.format(value)
+    AmountPresentation.localizedDecimal(value.toBigDecimal().stripTrailingZeros().toPlainString())
 
 /**
  * What was typed, read with the keyboard's separator or the display

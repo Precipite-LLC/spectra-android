@@ -187,7 +187,7 @@ internal fun TransactionDetailScreen(transactionId: String) {
  * after the effect was cancelled for a newer revision, and a record core
  * cannot read keeps the one already shown.
  */
-private suspend fun loadTransactionDetailProjection(
+internal suspend fun loadTransactionDetailProjection(
     fallback: TransactionRecord?,
     transaction: suspend () -> TransactionRecord?,
     endpoints: suspend () -> TransactionEndpoints?,

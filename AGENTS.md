@@ -17,7 +17,7 @@ there apply to everything here.
 - Nothing here assumes where a spectra-core checkout is. What reads core's source
   takes it as `SPECTRA`: the icon export, `make icons SPECTRA=<path>`; the
   string sync, `make strings SPECTRA=<path>`; and `make lint SPECTRA=<path>`,
-  which checks the icons against it.
+  whose source scans read it and which checks the icons against it.
 - Nothing here records which core commit the package came from. Land a core
   change in spectra-core before the app change that needs it.
 - The app is spectra-apple's, page for page, with the same words. A change to
@@ -35,7 +35,7 @@ Read the one that covers what you are changing:
 | [KOTLIN-BINDINGS.md](docs/KOTLIN-BINDINGS.md) | The core package the app links, and its Kotlin bindings |
 | [OPEN-ITEMS.md](docs/OPEN-ITEMS.md) | Remaining app work |
 | [CHANGELOG.md](docs/CHANGELOG.md) | What each commit changed, and why |
-| [scripts/README.md](scripts/README.md) | The icon export, the string sync and the string scan |
+| [scripts/README.md](scripts/README.md) | The icon export, the string sync and the source scans |
 | spectra-core's `docs/` | Core's architecture, chain support, FFI boundary and open items |
 | spectra-apple's `docs/IOS-UI.md` | What each page holds, which this app draws in Material 3 |
 
@@ -115,9 +115,10 @@ actually ran.
 | A localized code change | The target that covers it |
 | Broad refactors, FFI changes, the secret store, or a core change the app depends on | All three targets, and core's own for what changed in the core checkout, unless I say otherwise |
 
-The three targets are `make lint`, `test` and `test-device`: the string
-scan, the icon check and Android lint, the JVM unit tests, and the instrumented tests on a device. No target runs
-them all: each is run by name. The Makefile holds the exact commands.
+The three targets are `make lint`, `test` and `test-device`: the source scans,
+the icon check and Android lint, the JVM unit tests, and the instrumented tests
+on a device. No target runs them all: each is run by name. The Makefile holds
+the exact commands.
 
 Use one emulator only, the one I name (an AVD, outside this repository), for
 `make test-device`, installs, driving and screenshots, and set a screen lock

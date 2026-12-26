@@ -13,6 +13,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -97,7 +98,12 @@ fun Modifier.spectraPageWidth(): Modifier = fillMaxWidth().widthIn(max = Spectra
  */
 @Composable
 fun Modifier.spectraInsetFill(cornerRadius: Dp = SpectraLayout.Radius.inner): Modifier =
-    clip(RoundedCornerShape(cornerRadius)).background(MaterialTheme.colorScheme.surfaceContainerHighest)
+    spectraInsetFill(RoundedCornerShape(cornerRadius))
+
+/** The same fill in a [shape] with no radius of the scale's: a circle. */
+@Composable
+fun Modifier.spectraInsetFill(shape: Shape): Modifier =
+    clip(shape).background(MaterialTheme.colorScheme.surfaceContainerHighest)
 
 /**
  * A selectable surface inside a card: the inset fill, or the theme colour

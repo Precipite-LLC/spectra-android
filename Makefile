@@ -2,9 +2,9 @@ SHELL := /bin/bash
 
 # The app links core-android/, the package spectra-core's `make android`
 # builds, copied here by hand. Nothing here builds core or assumes where its
-# checkout is: what reads core's icon library or the shared string tables
-# takes SPECTRA, a spectra-core checkout, absolute or relative to this repository's
-# root.
+# checkout is: what reads core's source, its icon library or the shared string
+# tables takes SPECTRA, a spectra-core checkout, absolute or relative to this
+# repository's root.
 export SPECTRA
 
 GRADLE := ./gradlew --console=plain
@@ -17,9 +17,17 @@ GRADLE := ./gradlew --console=plain
 # adb sees, with a screen lock set: the secret store keeps secrets only on a
 # device with one.
 
+# Source scans: nothing core exports may go unused, a screen may not spell a
+# chain's name, an amount's precision or a design value itself, and every
+# sentence looked up must be in the tables. They read source and compile
+# nothing.
+SOURCE_SCANS := scripts/unreachable-exports.py scripts/kotlin-shell-literals.py \
+	scripts/check-design-tokens.py scripts/missing-strings.py
+
 lint:
-	@test -n "$(SPECTRA)" || { echo "error: lint checks the icons against core's: make lint SPECTRA=<spectra-core checkout>" >&2; exit 2; }
-	python3 -B scripts/missing-strings.py
+	@test -n "$(SPECTRA)" || { echo "error: lint reads core's source and icons: make lint SPECTRA=<spectra-core checkout>" >&2; exit 2; }
+	python3 -B scripts/test-source-scan.py
+	@set -e; for scan in $(SOURCE_SCANS); do echo "$$scan"; python3 -B $$scan; done
 	scripts/export-android-icons.sh --check
 	$(GRADLE) :app:lintDebug
 
